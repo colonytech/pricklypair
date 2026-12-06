@@ -16,7 +16,4 @@ site-export/public/
 *.sqlite-wal
 *.db
 .DS_Store
-# Operator-only Stripe account diagnostics and duplicate generated lockfile
-scripts/stripe-audit.mjs
-scripts/stripe-rollback-wrong-account.mjs
 package-lock.json

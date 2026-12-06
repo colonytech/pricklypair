@@ -9,11 +9,11 @@ The universal control plane is the CLI. Temporary web links are the human-facing
 
 ## One price: $7 USD per month
 
-**$7 USD/month per operator installation**, with identical functional scope and no feature tiers, per-device charges, per-agent charges, or metered signature add-ons. All available personal, agent, organization, institutional, password-manager and signer features are included. Operator pays separately for its own computing and network infrastructure, and for third-party services it elects to integrate.
+**open local/self-hosted software per operator installation**, with identical functional scope and no feature tiers, per-device charges, per-agent charges, or metered signature add-ons. All available personal, agent, organization, institutional, password-manager and signer features are included. Operator pays separately for its own computing and network infrastructure, and for third-party services it elects to integrate.
 
 Payment enforcement is not yet implemented. The public download currently installs a preview at no charge; do not state that checkout is live, payments have settled or institution deployment is audited. A future payment receipt can be verified locally using public payment-validation keys without an account or hosted credential vault. Payment metadata is separate from cryptographic authority and carries no permission to sign.
 
-The previous $49/$299/$1,999/$5,000-tier price proposal is retired. All product and company cursors should use $7/month only.
+The previous $49/$299/$1,999/$5,000-tier price proposal is retired. All product and company cursors should use open local/self-hosted software only.
 
 ## Replacing password managers
 
@@ -51,6 +51,6 @@ C: connect the signed agent delegation envelope to one actual target service wit
 
 D: implement institutional policy audits and host/agent attestation, separate signer roles and independent receipt verification.
 
-E: make a $7/month payment flow that does not create an account or centrally host credentials, with locally validated proof of purchase.
+E: make a open local/self-hosted software payment flow that does not create an account or centrally host credentials, with locally validated proof of purchase.
 
 One million protected identities in 30 days is a distribution hypothesis, separate from installed workers, billable installations and observed active accounts. Track actual receipts and use records.

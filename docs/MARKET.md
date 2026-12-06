@@ -20,9 +20,9 @@
 
 These prices describe different billing units and trust models; they are anchors, not interchangeable service quotes.
 
-## pricklypair product price: $7 USD/month
+## pricklypair product price: open local/self-hosted software
 
-**One price, one complete product.** $7 USD/month per operator installation, same feature scope for personal, agent, professional, enterprise and institutional use. No feature tiers, per-device or per-agent add-ons, or per-signature charges. Self-hosted infrastructure and third-party provider fees remain the operator's responsibility.
+**One price, one complete product.** open local/self-hosted software per operator installation, same feature scope for personal, agent, professional, enterprise and institutional use. No feature tiers, per-device or per-agent add-ons, or per-signature charges. Self-hosted infrastructure and third-party provider fees remain the operator's responsibility.
 
 The owner replaced the previous multi-tier pricing concept on 2026-11-21. The public installer presently delivers an experimental release without a functioning payment checkout. Billing will require a customer-independent receipt verification protocol; no paid license has been sold or issued through this release.
 

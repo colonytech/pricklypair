@@ -2,7 +2,6 @@
 
 `npx pricklypair`
 
-$7/month: https://buy.stripe.com/dRmcN491I2kf2bM2RB6c00c
 
 Source: https://github.com/colony-technology/pricklypair
 
@@ -11,7 +10,7 @@ Source: https://github.com/colony-technology/pricklypair
 
 Public, inspectable source for the **colony.technology** pricklypair product. The repository contains experimental security code, reproducible checks and source receipts.
 
-**One authorization interface for many separate keys, any finite permission graph, and many credential surfaces.** One complete plan at **$7 USD/month** for individuals, agents, and institutions. No add-on tiers. Payment collection is not active in the preview. The experience is a single API request for humans, AI agents and infrastructure. Independent signers check the complete operation and policy before producing a standard per-protocol signature and a portable proof receipt.
+**One authorization interface for many separate keys, any finite permission graph, and many credential surfaces.** Open local and self-hosted keyless boundary authority for individuals, agents, and institutions. The experience is a single API request for humans, AI agents and infrastructure. Independent signers check the complete operation and policy before producing a standard per-protocol signature and a portable proof receipt.
 
 ## The primitive
 
@@ -66,7 +65,6 @@ The quantum-permission compiler checked all 189 nonconstant monotone policies on
 
 The public installation page is [colony.technology/pricklypair](https://colony.technology/pricklypair/). The operator runs the worker on its own machine and gives a recipient a single temporary link to add a FIDO key, phone passkey or dice-derived checkpoint. The same CLI can initiate a physically approved agent delegation and then accept fresh Ed25519-signed actions from that agent, limited to operation, audience, resource, declared environment, time, amount, use count and revocation. No customer signup or centrally hosted key vault.
 
-The experimental local vault stores AES-256-GCM encrypted JSON credentials and supports explicitly requested X25519 sealed export. If a credential reaches an untrusted agent, that agent can copy it. The preferred future full password-manager route uses verified service-specific brokers instead of exporting raw reusable credentials. Browser autofill, real provider login, vault recovery/backup, passkey management across all relying parties and independent security audit are open engineering gates. The preview has no production security certification. Pricing is a single $7 USD/month subscription; checkout and customer-independent license receipts run through the verified colony Stripe account.
 
 Run `npm test` for two complete HTTP journeys, and `node test/browser-journey.mjs` on a Mac with Brave/Chromium to exercise virtual-FIDO registration and authorization.
 
@@ -84,4 +82,4 @@ Current status: **public research and executable self-hosted developer preview; 
 - **httpc** (conjugate state transfer and `4,096`-byte air-gap envelopes, v0.3.0): `https://github.com/colony-technology/httpc`
 - **softspace** (IETF `draft-lmtlssss-softspace-00`, Zenodo DOI `10.5281/zenodo.24782017`): `https://github.com/colony-technology/softspace`
 - **aquarius** (Paper 2.1.0, `274` Lean 4.35.0 proofs across `21` modules, Theorems `A0–A25`, Concept DOI `10.5281/zenodo.24620018`): `https://github.com/aquariuslab/aquarius`
-
+- **speedrunpapi** (local universal engine for building and verifying exact native programs in Softspace): `https://github.com/colony-technology/speedrunpapi`
