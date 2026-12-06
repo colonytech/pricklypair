@@ -79,9 +79,9 @@ Current status: **public research and executable self-hosted developer preview; 
 ## Connected Stack
 
 - **minefield** (keyless `WOTS-SHA256`, autonomous agent grants, organizational BIP 360 `P2MR` governance, co-rotating `HTTPC02` consensus, and BIP v0.4.1, Zenodo DOI `10.5281/zenodo.24793002`): `https://github.com/colony-technology/minefield`
-- **particleaccelerator** (unified Pass H Metal/CUDA cavity engine, co-rotating `HTTPC02`, native `SSRes-128`, and `30.18 TH/s` Tesla T4 `SSTen-B1` Tensor Core resonance): `https://github.com/colony-technology/particleaccelerator`
+- **particleaccelerator** (unified Pass H Metal/CUDA cavity engine, co-rotating `HTTPC02`, native `SSRes-128`, and `34.13 TH/s @ 1.71 J/TH` Tesla T4 `SSTen-B1-4B` Tensor Core resonance): `https://github.com/colony-technology/particleaccelerator`
 - **frac** (native Linux on Softspace built on Omarchy with BIOS 3-stage boot and elastic `10^15` B cavity paging): `https://github.com/colony-technology/frac`
 - **httpc** (conjugate state transfer and `4,096`-byte air-gap envelopes, v0.3.0): `https://github.com/colony-technology/httpc`
 - **softspace** (IETF `draft-lmtlssss-softspace-00`, Zenodo DOI `10.5281/zenodo.24782017`): `https://github.com/colony-technology/softspace`
-- **aquarius** (Paper 1.9.0, `159` Lean 4.35.0 proofs across `19` modules, DOI `10.5281/zenodo.24807975`): `https://github.com/aquariuslab/aquarius`
+- **aquarius** (Paper 2.1.0, `274` Lean 4.35.0 proofs across `21` modules, Theorems `A0–A25`, Concept DOI `10.5281/zenodo.24620018`): `https://github.com/aquariuslab/aquarius`
 
