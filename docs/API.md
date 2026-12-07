@@ -61,6 +61,6 @@ Create a new epoch and optionally refresh shares with distinct recovery approval
 
 ## Adapter contract
 
-Every adapter uses the same typed authorization request and a distinct protocol verifier. Bitcoin returns BIP-340-compatible artifacts where supported. WebAuthn follows RP origin/challenge constraints and platform user-verification requirements. TOTP derives an RFC 6238 code from a separate protected per-service secret. Password managers use approved provider integrations and scoped access. A universal identity surface must never imply that one raw private key works on every protocol or that a browser's authenticator rules can be bypassed.
+Every adapter uses the same typed authorization request and a distinct protocol verifier. Bitcoin returns BIP-340-compatible artifacts where supported. WebAuthn follows RP origin/challenge constraints and platform user-verification requirements. TOTP derives an RFC 6238 code from a separate protected per-service secret. Password managers use approved provider integrations and scoped access. A universal identity surface must never imply that one raw private key works on every protocol or that a browser's authenticator rules can be skipped.
 
 **No live API, production private keys, credential-manager integration or customer deployment has been accepted.**
