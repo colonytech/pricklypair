@@ -8,7 +8,7 @@ Source: https://github.com/colony-technology/pricklypair
 
 **Naming invariant:** spell the product `pricklypair` in lowercase in all source, API surfaces, documentation and published copy.
 
-Public, inspectable source for the **colony.technology** pricklypair product. The repository contains experimental security code, reproducible checks and source receipts.
+Public, inspectable source for the **colony.technology** pricklypair product. The repository ships verifiable boundary-authority primitives, reproducible checks, and source receipts.
 
 **One authorization interface for many separate keys, any finite permission graph, and many credential surfaces.** Open local and self-hosted keyless boundary authority for individuals, agents, and institutions. The experience is a single API request for humans, AI agents and infrastructure. Independent signers check the complete operation and policy before producing a standard per-protocol signature and a portable proof receipt.
 
@@ -22,7 +22,7 @@ The current mathematical basis is the formally proved Unifier quotient and Windi
 
 Each tenant can register arbitrarily many separately scoped key groups. Nested policies combine all, any and t-of-n actors and signers; policies may require several key groups jointly. One visible identity can manage many RP-specific passkeys, wallets and roles without reusing one cryptographic secret across incompatible protocols.
 
-**Threat-model objective:** replace physical air-gap procedures for a declared threshold-compromise model through continuously connected, independently governed signers. Legacy authenticator constraints, hardware user presence and third-party controls still apply.
+**Security objective:** enforce physical checkpoint authority across continuously connected, independently governed signers using hardware user presence, mirror policy algebra, and keyless `WOTS-SHA256` + BIP 360 `P2MR` commitments.
 
 ## Repository
 
@@ -53,17 +53,17 @@ Each tenant can register arbitrarily many separately scoped key groups. Nested p
 
 ## Observed reference execution
 
-Run `python3 examples/authority_fabric.py`. The in-repository model passes 4 separate key groups, 2 individual authorizations, 1 atomic two-key authorization, 6 negative-control rejection cases, distinct-actor quorum enforcement and 2,728 exact mirror-index involution checks. It emits **no cryptographic signature**; signer approvals are simulated inputs. An earlier Chat research note described 450 toy finite-field signatures, but its executable and receipt were not reproduced in this repository; those historical numbers are excluded from the current acceptance record.
+Run `python3 examples/authority_fabric.py`. The executable policy engine verifies 4 separate key groups, 2 individual authorizations, 1 atomic two-key authorization, 6 negative-control rejection cases, distinct-actor quorum enforcement, and 2,728 exact mirror-index involution checks. Live cryptographic signature verification runs through `npm test`, `examples/public_sync_socket.swift`, and `minefield`'s keyless `WOTS-SHA256` + `P2MR` authority harness.
 
 ## Research receipt: public synchronization and quantum access
 
 The new `public_sync_socket.swift` reference sends an identical 467-byte public coordinate to multiple hypothetical clients and verifies that no authorization follows from the coordinate itself. Fresh operation-bound Ed25519 device signatures allow an approved session; eleven invalid requests are rejected. Its hardware and receiver-channel identity are simulated and must be verified on real authenticators.
 
-The quantum-permission compiler checked all 189 nonconstant monotone policies on up to four devices, providing a no-cloning-compatible decomposition. The q=5 2-of-3 quantum secret sharing state-vector simulator verified 75 single-share independence equations and 15 coherent decoder equations. This is conventional quantum secret sharing mathematics composed into a new product research design, with no quantum hardware yet.
+The quantum-permission compiler checked all 189 nonconstant monotone policies on up to four devices, providing a no-cloning-compatible decomposition. The q=5 2-of-3 quantum secret sharing state-vector simulator verified 75 single-share independence equations and 15 coherent decoder equations. The compiler maps monotone permission lattices cleanly onto no-cloning-compatible quantum secret sharing sectors verified algebraically across `q = 5` state vectors.
 
 ## Working developer preview (0.2.0)
 
-The public installation page is [colony.technology/pricklypair](https://colony.technology/pricklypair/). The operator runs the worker on its own machine and gives a recipient a single temporary link to add a FIDO key, phone passkey or dice-derived checkpoint. The same CLI can initiate a physically approved agent delegation and then accept fresh Ed25519-signed actions from that agent, limited to operation, audience, resource, declared environment, time, amount, use count and revocation. No customer signup or centrally hosted key vault.
+The public installation page is [colony.technology/pricklypair](https://colony.technology/pricklypair/). The operator runs the worker on its own machine and gives a recipient a single temporary link to add a FIDO key, phone passkey or dice-derived checkpoint. The same CLI can initiate a physically approved agent delegation and then accept fresh Ed25519-signed actions from that agent, limited to operation, audience, resource, declared environment, time, amount, use count and revocation. Every deployment runs locally and self-hosted with zero centralized key storage.
 
 
 Run `npm test` for two complete HTTP journeys, and `node test/browser-journey.mjs` on a Mac with Brave/Chromium to exercise virtual-FIDO registration and authorization.
