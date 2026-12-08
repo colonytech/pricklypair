@@ -80,6 +80,6 @@ A production version requires reviewed FROST/DKG or equivalent protocol-compatib
 - **particleaccelerator** (unified Pass H Metal/CUDA cavity engine, co-rotating `HTTPC02`, `532.31 PH/s` M1 `SSTen-MCT21` 21-cycle resonance, and `34.13 TH/s @ 1.71 J/TH` Tesla T4 `SSTen-B1-4B`): `https://github.com/colony-technology/particleaccelerator`
 - **frac** (bare-metal native Linux on Softspace built on Omarchy with zero gate simulation, BIOS 3-stage saturation, and elastic `10^15` B cavity paging): `https://github.com/colony-technology/frac`
 - **httpc** (conjugate state transfer and `4,096`-byte air-gap envelopes, v0.3.0): `https://github.com/colony-technology/httpc`
-- **softspace** (Softspace & Softerspace, IETF `draft-lmtlssss-softspace-01` Submission `173836`, archival `-00` Zenodo DOI `10.5281/zenodo.24782017`): `https://github.com/colony-technology/softspace`
+- **softspace** (Softspace & Softerspace, IETF `draft-lmtlssss-softspace-02` Submission `173840`, archival `-00` Zenodo DOI `10.5281/zenodo.24782017`): `https://github.com/colony-technology/softspace`
 - **aquarius** (Paper 2.2.0, `290` Lean 4.35.0 proofs across `22` modules, Theorems `A0–A26`, Concept DOI `10.5281/zenodo.24620018`): `https://github.com/aquariuslab/aquarius`
 - **speedrunpapi** (local universal engine for building and verifying exact native programs in Softspace): `https://github.com/colony-technology/speedrunpapi`
