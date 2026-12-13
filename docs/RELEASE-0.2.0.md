@@ -2,9 +2,9 @@
 Date: 2026-11-21. Product and company name must remain lowercase.
 
 ## Canonical authority and distribution
-Public source: https://github.com/colony-technology/pricklypair.
+Public source: https://github.com/colonytech/pricklypair.
 Build source commit: `d2981e196073a43b4f823c5f30f8db0618c2a5fe`.
-Company website source: `colony-technology/colony-technology`, branch `company/physical-circuit-platform`, additive release commit `098fb4a3dcdd4326a6a2f96a0c0c2047e2a57996`.
+Company website source: `colonytech/colony-technology`, branch `company/physical-circuit-platform`, additive release commit `098fb4a3dcdd4326a6a2f96a0c0c2047e2a57996`.
 Live distribution: https://colony.technology/pricklypair/.
 Canonical Cloudflare service: the original `colony-site` Worker. The redundant `pricklypair-web` Worker was retired after the canonical deployment. The homepage, installer, manifest and archive each returned HTTP 200 on external readback. The existing company homepage and products remained visible after deployment. The bare `/pricklypair` path returns HTTP 308 to `/pricklypair/`. Final Cloudflare `colony-site` version: `cbc5f032-92a0-4c6c-80d1-2b219299ca15`.
 

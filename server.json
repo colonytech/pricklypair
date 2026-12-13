@@ -1,11 +1,11 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.colony-technology/pricklypair",
+  "name": "io.github.colonytech/pricklypair",
   "title": "pricklypair",
   "description": "npx pricklypair | FIDO, passkey, dice checkpoints; operation approvals; agent grants",
   "websiteUrl": "https://colony.technology/pricklypair",
   "repository": {
-    "url": "https://github.com/colony-technology/pricklypair",
+    "url": "https://github.com/colonytech/pricklypair",
     "source": "github"
   },
   "version": "0.2.1",
