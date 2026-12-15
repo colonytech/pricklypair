@@ -1,6 +1,6 @@
 import { randomBytes, createCipheriv, createDecipheriv, scryptSync,
          createPublicKey, createPrivateKey, generateKeyPairSync, diffieHellman,
-         hkdfSync } from 'node:crypto';
+         hkdfSync, createHash, timingSafeEqual } from 'node:crypto';
 import { world, b64, unb64, now, canonical } from './store.mjs';
 
 function validID(id) { if(typeof id!=='string'||!/^[a-zA-Z0-9_.:@-]{1,128}$/.test(id))throw Error('Invalid vault item ID'); }
@@ -137,4 +137,264 @@ export function openAgentEnvelope(envelope,privatePem){
     try{return JSON.parse(bytes.toString('utf8'));}
     finally{bytes.fill(0);}
   }finally{key.fill(0);secret.fill(0);}
+}
+
+export const DAAT20_BYTES = 20;
+export const DAAT20_MAGIC = 0xda02;
+export const DAAT20_DEFAULT_K0 = 0x7012cafe2026a5a5n;
+export const DAAT20_DEFAULT_K1 = 0x9e3779b97f4a7c15n;
+const MASK64 = 0xffffffffffffffffn;
+
+export function arxMix64(x, k) {
+  let v = (BigInt(x) ^ BigInt(k)) & MASK64;
+  v = (v * 0xbf58476d1ce4e5b9n) & MASK64;
+  v = (v ^ (v >> 30n)) & MASK64;
+  v = (v * 0x94d049bb133111ebn) & MASK64;
+  v = (v ^ (v >> 31n)) & MASK64;
+  return v;
+}
+
+export function sealDaat20(
+  { tag = 0, arity = 3, refId = 0, epoch = 0, relCode = 0 } = {},
+  { k0 = DAAT20_DEFAULT_K0, k1 = DAAT20_DEFAULT_K1 } = {}
+) {
+  const raw = Buffer.alloc(DAAT20_BYTES);
+  raw.writeUInt16LE(DAAT20_MAGIC, 0);
+  raw.writeUInt8(tag & 0xff, 2);
+  raw.writeUInt8(arity & 0xff, 3);
+  raw.writeUInt32LE(refId >>> 0, 4);
+  raw.writeUInt32LE(epoch >>> 0, 8);
+  raw.writeUInt32LE(relCode >>> 0, 12);
+  const w0 = raw.readBigUInt64LE(0);
+  const w1 = raw.readBigUInt64LE(8);
+  const mix = arxMix64(w0 ^ (BigInt(k0) & MASK64), w1 ^ (BigInt(k1) & MASK64));
+  const mac32 = Number((mix ^ (mix >> 32n)) & 0xffffffffn) >>> 0;
+  raw.writeUInt32LE(mac32, 16);
+  return raw;
+}
+
+export function readDaat20(frame) {
+  if (!(frame instanceof Uint8Array) || frame.byteLength !== DAAT20_BYTES) return null;
+  const buf = Buffer.from(frame.buffer, frame.byteOffset, frame.byteLength);
+  const magic = buf.readUInt16LE(0);
+  if (magic !== DAAT20_MAGIC) return null;
+  return {
+    magic,
+    tag: buf.readUInt8(2),
+    arity: buf.readUInt8(3),
+    refId: buf.readUInt32LE(4),
+    epoch: buf.readUInt32LE(8),
+    relCode: buf.readUInt32LE(12),
+    mac32: buf.readUInt32LE(16)
+  };
+}
+
+export function verifyDaat20(
+  frame,
+  { k0 = DAAT20_DEFAULT_K0, k1 = DAAT20_DEFAULT_K1, expectedArity = null } = {}
+) {
+  if (!(frame instanceof Uint8Array) || frame.byteLength !== DAAT20_BYTES) {
+    return { ok: false, status: 'nonconforming_peer', reason: 'daat20_length_mismatch', frame: null };
+  }
+  const buf = Buffer.from(frame.buffer, frame.byteOffset, frame.byteLength);
+  if (buf.readUInt16LE(0) !== DAAT20_MAGIC) {
+    return { ok: false, status: 'altered', reason: 'daat20_magic_mismatch', frame: null };
+  }
+  const parsed = readDaat20(buf);
+  const expected = sealDaat20(parsed, { k0, k1 });
+  if (!timingSafeEqual(expected.subarray(16, 20), buf.subarray(16, 20))) {
+    return { ok: false, status: 'altered', reason: 'daat20_mac32_mismatch', frame: parsed };
+  }
+  if (expectedArity !== null && parsed.arity !== expectedArity) {
+    return { ok: false, status: 'state_mismatch', reason: 'daat20_arity_mismatch', frame: parsed };
+  }
+  return { ok: true, status: 'verified', reason: 'ok', frame: parsed };
+}
+
+export function deriveBorromeanVector32(domain, material) {
+  const matBuf = Buffer.isBuffer(material) ? material
+    : material instanceof Uint8Array ? Buffer.from(material)
+    : Buffer.from(String(material), 'utf8');
+  const h0 = createHash('sha256').update('pricklypair.daat20.axis0.v1|').update(String(domain)).update('|').update(matBuf).digest();
+  const h1 = createHash('sha256').update('pricklypair.daat20.axis1.v1|').update(String(domain)).update('|').update(matBuf).digest();
+  const raw = Buffer.concat([h0, h1]);
+  const vec = new Float64Array(32);
+  let mean = 0;
+  for (let i = 0; i < 32; i++) {
+    vec[i] = raw.readUInt16LE(i * 2) - 32767.5;
+    mean += vec[i];
+  }
+  mean /= 32;
+  let norm2 = 0;
+  for (let i = 0; i < 32; i++) {
+    vec[i] -= mean;
+    norm2 += vec[i] * vec[i];
+  }
+  const inv = 1 / Math.sqrt(Math.max(1e-18, norm2));
+  for (let i = 0; i < 32; i++) vec[i] *= inv;
+  return vec;
+}
+
+function unitCosine(a, b) {
+  let dot = 0, na = 0, nb = 0;
+  for (let i = 0; i < a.length; i++) {
+    const x = Number(a[i]), y = Number(b[i]);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) throw Error('Non-finite Borromean projection coordinate');
+    dot += x * y;
+    na += x * x;
+    nb += y * y;
+  }
+  if (!(na > 1e-18) || !(nb > 1e-18)) throw Error('Degenerate zero-norm Borromean projection');
+  return Math.max(-1, Math.min(1, dot / Math.sqrt(na * nb)));
+}
+
+export function evaluateBorromeanTriad(
+  vectors,
+  { maxPairwiseCos2 = 0.72, minGramDet = 0.12 } = {}
+) {
+  if (!Array.isArray(vectors) || vectors.length !== 3) {
+    return { ok: false, status: 'nonconforming_peer', reason: 'borromean_requires_arity_3',
+      pairwiseOk: false, borromeanOk: false, cosines: [0, 0, 0], maxCos2: 1, gramDet: 0 };
+  }
+  const [a, b, c] = vectors;
+  const dim = a?.length ?? 0;
+  if (dim < 3 || b?.length !== dim || c?.length !== dim) {
+    return { ok: false, status: 'nonconforming_peer', reason: 'borromean_dimension_mismatch',
+      pairwiseOk: false, borromeanOk: false, cosines: [0, 0, 0], maxCos2: 1, gramDet: 0 };
+  }
+  let cab, cbc, cca;
+  try {
+    cab = unitCosine(a, b);
+    cbc = unitCosine(b, c);
+    cca = unitCosine(c, a);
+  } catch {
+    return { ok: false, status: 'state_mismatch', reason: 'degenerate_projection_vector',
+      pairwiseOk: false, borromeanOk: false, cosines: [0, 0, 0], maxCos2: 1, gramDet: 0 };
+  }
+  const cab2 = cab * cab, cbc2 = cbc * cbc, cca2 = cca * cca;
+  const maxCos2 = Math.max(cab2, cbc2, cca2);
+  const pairwiseOk = cab2 <= maxPairwiseCos2 && cbc2 <= maxPairwiseCos2 && cca2 <= maxPairwiseCos2;
+  const gramDet = Math.max(0, Math.min(1, 1 + 2 * cab * cbc * cca - (cab2 + cbc2 + cca2)));
+  if (!pairwiseOk) {
+    return { ok: false, status: 'state_mismatch', reason: 'pairwise_dependence_rejected',
+      pairwiseOk: false, borromeanOk: false, cosines: [cab, cbc, cca], maxCos2, gramDet };
+  }
+  if (gramDet < minGramDet) {
+    return { ok: false, status: 'state_mismatch', reason: 'coplanar_borromean_forgery',
+      pairwiseOk: true, borromeanOk: false, cosines: [cab, cbc, cca], maxCos2, gramDet };
+  }
+  return { ok: true, status: 'verified', reason: 'ok',
+    pairwiseOk: true, borromeanOk: true, cosines: [cab, cbc, cca], maxCos2, gramDet };
+}
+
+function normalizeTriadShares(shares) {
+  if (!Array.isArray(shares) || shares.length !== 3) throw Error('state_mismatch:borromean_requires_3_shares');
+  const ids = shares.map(s => s?.id);
+  ids.forEach(validID);
+  if (new Set(ids).size !== 3) throw Error('state_mismatch:duplicate_quorum_share_id');
+  return shares.map(s => {
+    const secret = Buffer.isBuffer(s.secret) ? Buffer.from(s.secret)
+      : s.secret instanceof Uint8Array ? Buffer.from(s.secret)
+      : typeof s.secret === 'string' ? Buffer.from(s.secret, 'utf8') : null;
+    if (!secret || secret.length < 16) throw Error('state_mismatch:quorum_share_entropy_too_short');
+    const vector = s.vector ?? deriveBorromeanVector32(s.id, secret);
+    return { id: s.id, secret, vector };
+  });
+}
+
+function quorumRefId(aad, ciphertextB64) {
+  return createHash('sha256').update(aad).update('|').update(ciphertextB64).digest().readUInt32LE(0);
+}
+
+export function sealBorromeanVaultQuorum(
+  value,
+  shares,
+  { epoch = 1, tag = 0x03, k0 = DAAT20_DEFAULT_K0, k1 = DAAT20_DEFAULT_K1,
+    maxPairwiseCos2 = 0.72, minGramDet = 0.12 } = {}
+) {
+  if (!value || typeof value !== 'object' || Array.isArray(value))
+    throw Error('Vault value must be a JSON object');
+  if (!Number.isInteger(epoch) || epoch < 0 || epoch > 0xffffffff)
+    throw Error('Invalid quorum epoch');
+  const norm = normalizeTriadShares(shares);
+  try {
+    const triad = evaluateBorromeanTriad(norm.map(s => s.vector), { maxPairwiseCos2, minGramDet });
+    if (!triad.ok) throw Error(triad.status + ':' + triad.reason);
+    const shareIds = norm.map(s => s.id);
+    const detQ15 = Math.max(1, Math.min(32767, Math.round(triad.gramDet * 32767)));
+    const relCode = (detQ15 | ((tag & 0xff) << 16)) >>> 0;
+    const salt = randomBytes(16);
+    const ikm = Buffer.concat(norm.map(s => createHash('sha256').update(s.id + '|').update(s.secret).digest()));
+    const info = Buffer.from('pricklypair.daat20-quorum-seal.v1|' + shareIds.join(','));
+    const key = Buffer.from(hkdfSync('sha256', ikm, salt, info, 32));
+    const payload = Buffer.from(canonical(value));
+    const aad = 'pricklypair.daat20-quorum-seal.v1|' + shareIds.join(',') + '|' + epoch + '|' + relCode;
+    try {
+      const wrapped = encrypt(key, payload, aad);
+      const refId = quorumRefId(aad, wrapped.ciphertext);
+      const daatFrame = sealDaat20({ tag, arity: 3, refId, epoch, relCode }, { k0, k1 });
+      return {
+        schema: 'pricklypair.daat20-quorum-seal.v1',
+        arity: 3,
+        epoch,
+        share_ids: shareIds,
+        salt: b64(salt),
+        ...wrapped,
+        daat20: b64(daatFrame),
+        gram_det: Number(triad.gramDet.toFixed(6))
+      };
+    } finally {
+      key.fill(0); ikm.fill(0); payload.fill(0);
+    }
+  } finally {
+    norm.forEach(s => s.secret.fill(0));
+  }
+}
+
+export function openBorromeanVaultQuorum(
+  envelope,
+  shares,
+  { expectedEpoch = null, k0 = DAAT20_DEFAULT_K0, k1 = DAAT20_DEFAULT_K1,
+    maxPairwiseCos2 = 0.72, minGramDet = 0.12 } = {}
+) {
+  if (envelope?.schema !== 'pricklypair.daat20-quorum-seal.v1' || envelope?.arity !== 3 ||
+      typeof envelope.daat20 !== 'string' || !Array.isArray(envelope.share_ids) ||
+      envelope.share_ids.length !== 3) {
+    throw Error('nonconforming_peer:invalid_daat20_quorum_envelope');
+  }
+  const daatBytes = unb64(envelope.daat20);
+  const daatCheck = verifyDaat20(daatBytes, { k0, k1, expectedArity: 3 });
+  if (!daatCheck.ok) throw Error(daatCheck.status + ':' + daatCheck.reason);
+  if (expectedEpoch !== null && daatCheck.frame.epoch !== (expectedEpoch >>> 0)) {
+    throw Error('state_mismatch:daat20_epoch_mismatch');
+  }
+  if (daatCheck.frame.epoch !== (envelope.epoch >>> 0)) {
+    throw Error('altered:daat20_envelope_epoch_mismatch');
+  }
+  const norm = normalizeTriadShares(shares);
+  try {
+    if (norm.some((s, i) => s.id !== envelope.share_ids[i])) {
+      throw Error('state_mismatch:quorum_share_order_mismatch');
+    }
+    const triad = evaluateBorromeanTriad(norm.map(s => s.vector), { maxPairwiseCos2, minGramDet });
+    if (!triad.ok) throw Error(triad.status + ':' + triad.reason);
+    const aad = 'pricklypair.daat20-quorum-seal.v1|' + envelope.share_ids.join(',') + '|' +
+      daatCheck.frame.epoch + '|' + daatCheck.frame.relCode;
+    const expectedRef = quorumRefId(aad, envelope.ciphertext);
+    if (daatCheck.frame.refId !== expectedRef) {
+      throw Error('altered:daat20_ref_id_mismatch');
+    }
+    const ikm = Buffer.concat(norm.map(s => createHash('sha256').update(s.id + '|').update(s.secret).digest()));
+    const info = Buffer.from('pricklypair.daat20-quorum-seal.v1|' + envelope.share_ids.join(','));
+    const key = Buffer.from(hkdfSync('sha256', ikm, unb64(envelope.salt), info, 32));
+    try {
+      const plain = decrypt(key, envelope, aad);
+      try { return JSON.parse(plain.toString('utf8')); }
+      finally { plain.fill(0); }
+    } finally {
+      key.fill(0); ikm.fill(0);
+    }
+  } finally {
+    norm.forEach(s => s.secret.fill(0));
+  }
 }

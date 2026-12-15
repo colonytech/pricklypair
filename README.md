@@ -44,10 +44,11 @@ Each tenant can register arbitrarily many separately scoped key groups. Nested p
 - [research/quantum_access_compiler.py](research/quantum_access_compiler.py): minimally partition policies into no-cloning-compatible quantum-state sectors
 - [research/qss_2of3_f5.py](research/qss_2of3_f5.py): standard 2-of-3 quantum-state-sharing simulator, all single-share and decoder checks
 - [research/MIRROR-SEAM-001.md](research/MIRROR-SEAM-001.md): prior finite model receipts and research lineage
-- [src/vault.mjs](src/vault.mjs): encrypted local vault and optional X25519 sealed export (experimental)
+- [src/vault.mjs](src/vault.mjs): encrypted local vault, optional X25519 sealed export, and 3-arity `Da'at-20` Borromean quorum binding (experimental)
 - [src/agent.mjs](src/agent.mjs): operation-bound conditional agent grants and replay/usage protection
-- [src/delegation.mjs](src/delegation.mjs): client-initiated agent grant request and scoped protocol
+- [src/delegation.mjs](src/delegation.mjs): client-initiated agent grant request, scoped protocol, and signed $\mathbb{Z}/2\mathbb{Z}$ loop-holonomy `w_1` verification
 - [test/agent-delegation.test.mjs](test/agent-delegation.test.mjs): physical-checkpoint-to-agent-signature HTTP journey
+- [test/daat-mobius.test.mjs](test/daat-mobius.test.mjs): signed $\mathbb{Z}/2\mathbb{Z}$ Möbius loop-holonomy `w_1` parity and `160/160` single-bit 3-arity `Da'at-20` Borromean quorum tests
 - [test/browser-journey.mjs](test/browser-journey.mjs): real browser WebAuthn with virtual FIDO authenticator
 - [CURRENT.md](CURRENT.md): verified status and next cursor
 
@@ -80,6 +81,6 @@ A production version requires reviewed FROST/DKG or equivalent protocol-compatib
 - **particleaccelerator** (unified Pass H Metal/CUDA cavity engine, co-rotating `HTTPC02`, `532.31 PH/s` M1 `SSTen-MCT21` 21-cycle resonance, and `34.13 TH/s @ 1.71 J/TH` Tesla T4 `SSTen-B1-4B`): `https://github.com/colonytech/particleaccelerator`
 - **frac** (bare-metal native Linux on Softspace built on Omarchy with zero gate simulation, BIOS 3-stage saturation, and elastic `10^15` B cavity paging): `https://github.com/colonytech/frac`
 - **httpc** (conjugate state transfer and `4,096`-byte air-gap envelopes, v0.3.0): `https://github.com/colonytech/httpc`
-- **softspace** (Softspace & Softerspace, IETF `draft-lmtlssss-softspace-02` Submission `173840`, archival `-00` Zenodo DOI `10.5281/zenodo.24782017`): `https://github.com/colonytech/softspace`
+- **softspace** (`softspace` & `softerspace`, IETF `draft-lmtlssss-softspace-03` Submission `173872`, Zenodo DOI `10.5281/zenodo.24985270`; staged `draft-lmtlssss-softspace-04` with `IMP-9` `224 B` incremental seals, $\mathbb{Z}/2\mathbb{Z}$ Möbius double covers, and 3-arity `Da'at-20` Borromean triads; archival `-02` Submission `173840`, DOI `10.5281/zenodo.24959973`): `https://github.com/colonytech/softspace`
 - **aquarius** (Paper 2.2.0, `290` Lean 4.35.0 proofs across `22` modules, Theorems `A0–A26`, Concept DOI `10.5281/zenodo.24620018`): `https://github.com/aquariuslab/aquarius`
 - **speedrunpapi** (local universal engine for building and verifying exact native programs in Softspace): `https://github.com/colonytech/speedrunpapi`
