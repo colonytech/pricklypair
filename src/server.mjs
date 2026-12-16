@@ -9,7 +9,8 @@ import { generateRegistrationOptions, verifyRegistrationResponse,
          generateAuthenticationOptions, verifyAuthenticationResponse } from '@simplewebauthn/server';
 import { openStore, home, now, random, digest, b64, unb64, world, activeFactors,
          publicFactor, finishSession, validateOrigin } from './store.mjs';
-import {ensureAgentTables, evaluateDelegation, requestAgentGrant, redeemAgentGrant, manageAgentGrants} from './delegation.mjs';
+import {ensureAgentTables, evaluateDelegation, requestAgentGrant, redeemAgentGrant, manageAgentGrants,
+        verifyLoopHolonomy, verifyBorromeanDelegation} from './delegation.mjs';
 
 const path = dirname(fileURLToPath(import.meta.url));
 const assets = join(path, '..', 'web');
@@ -111,7 +112,8 @@ async function api(db, req, url, res) {
   if (pathname === '/api/health' && req.method === 'GET')
     return reply(res, 200, { status: 'ok', name: 'pricklypair',
       scope: 'self-hosted worker', world: w.id, origin: w.origin,
-      online_signer: false, webauthn_enrollment: true, agent_delegation: true });
+      online_signer: false, webauthn_enrollment: true, agent_delegation: true,
+      borromean_quorum: true });
   if (pathname === '/api/agent/activate' && req.method === 'POST') {
     const input = await bodyJson(req);
     try { return reply(res, 200, activateAgent(db, input.session_id, input.signature)); }
@@ -128,7 +130,44 @@ async function api(db, req, url, res) {
     return reply(res, 200, redeemAgentGrant(db, await bodyJson(req)));
   if (pathname === '/api/agents/invoke' && req.method === 'POST') {
     const input = await bodyJson(req);
-    return reply(res, 200, evaluateDelegation(db, input.payload, input.signature));
+    let quorumCheck = null;
+    if (input.borromean_binding) {
+      quorumCheck = verifyBorromeanDelegation(input.borromean_binding, {
+        triad: input.triad ?? null,
+        loop_edges: input.loop_edges ?? null,
+        allow_double_cover: Boolean(input.allow_double_cover),
+        expected_delegation_id: input.payload?.delegation_id ?? null,
+        expected_epoch: input.expected_epoch ?? null
+      });
+      if (!quorumCheck.ok) return reply(res, 403, quorumCheck);
+    } else if (input.loop_edges) {
+      quorumCheck = verifyLoopHolonomy(input.loop_edges, {
+        allowDoubleCover: Boolean(input.allow_double_cover)
+      });
+      if (!quorumCheck.ok) return reply(res, 403, quorumCheck);
+    }
+    const result = evaluateDelegation(db, input.payload, input.signature);
+    return reply(res, 200, quorumCheck ? { ...result, quorum_verification: quorumCheck } : result);
+  }
+  if (pathname === '/api/delegation/verify-quorum' && req.method === 'POST') {
+    const input = await bodyJson(req);
+    if (input.binding) {
+      const check = verifyBorromeanDelegation(input.binding, {
+        triad: input.triad ?? null,
+        loop_edges: input.loop_edges ?? null,
+        allow_double_cover: Boolean(input.allow_double_cover),
+        expected_delegation_id: input.expected_delegation_id ?? null,
+        expected_epoch: input.expected_epoch ?? null
+      });
+      return reply(res, check.ok ? 200 : 403, check);
+    }
+    if (input.loop_edges) {
+      const check = verifyLoopHolonomy(input.loop_edges, {
+        allowDoubleCover: Boolean(input.allow_double_cover)
+      });
+      return reply(res, check.ok ? 200 : 403, check);
+    }
+    throw httpError(400, 'Expected binding or loop_edges');
   }
   if (pathname === '/api/agents/grants' && req.method === 'POST') {
     try { return reply(res, 200, manageAgentGrants(db, await bodyJson(req), 'list')); }

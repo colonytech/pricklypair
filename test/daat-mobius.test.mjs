@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { b64, unb64 } from '../src/store.mjs';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { once } from 'node:events';
+import { b64, unb64, openStore, initWorld } from '../src/store.mjs';
+import { createWorker } from '../src/server.mjs';
 import {
   DAAT20_BYTES,
   DAAT20_MAGIC,
@@ -244,4 +249,93 @@ test('Borromean delegation binding couples Z/2Z Mobius holonomy with 3-arity Da\
     dlgRejects++;
   }
   assert.equal(dlgRejects, 160);
+});
+
+test('src/server.mjs exposes live /api/delegation/verify-quorum for Z/2Z holonomy and Da\'at-20 Borromean quorums', async () => {
+  const temp = mkdtempSync(join(tmpdir(), 'pricklypair-quorum-srv-'));
+  const db = openStore(temp);
+  initWorld(db, 'quorum verification world');
+  const server = createWorker({ db, host: '127.0.0.1', port: 0 });
+  await once(server, 'listening');
+  const origin = 'http://127.0.0.1:' + server.address().port;
+  db.prepare('UPDATE worlds SET origin=?').run(origin);
+
+  async function postJson(path, body) {
+    const r = await fetch(origin + path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    return { status: r.status, body: await r.json() };
+  }
+
+  try {
+    const health = await (await fetch(origin + '/api/health')).json();
+    assert.equal(health.name, 'pricklypair');
+    assert.equal(health.borromean_quorum, true);
+
+    const scope = { actions: ['deploy'], resources: ['prod/*'], max_amount_cents: 0 };
+    const triad = [
+      { id: 'auth-fido', commitment: 'fido-slot-01' },
+      { id: 'auth-passkey', commitment: 'passkey-slot-02' },
+      { id: 'auth-dice', commitment: 'dice-slot-03' }
+    ];
+    const oddCycle = [{ sign: 1 }, { sign: 1 }, { sign: 1 }, { sign: 1 }, { sign: -1 }];
+    const bound = bindBorromeanDelegation({
+      delegation_id: 'dlg-live-srv-01',
+      scope,
+      audience: 'pricklypair',
+      epoch: 11,
+      triad,
+      loop_edges: oddCycle,
+      allow_double_cover: true
+    });
+
+    // Valid double-cover quorum succeeds over HTTP 200
+    const okRes = await postJson('/api/delegation/verify-quorum', {
+      binding: bound,
+      triad,
+      allow_double_cover: true,
+      expected_delegation_id: 'dlg-live-srv-01',
+      expected_epoch: 11
+    });
+    assert.equal(okRes.status, 200);
+    assert.equal(okRes.body.ok, true);
+    assert.equal(okRes.body.status, 'verified');
+    assert.equal(okRes.body.w1, 1);
+
+    // Negative control: w1=1 without double cover rejected fail-closed over HTTP 403
+    const noCovRes = await postJson('/api/delegation/verify-quorum', {
+      binding: bound,
+      triad,
+      allow_double_cover: false
+    });
+    assert.equal(noCovRes.status, 403);
+    assert.equal(noCovRes.body.ok, false);
+    assert.equal(noCovRes.body.status, 'state_mismatch');
+
+    // Negative control: altered Da'at-20 witness bit rejected fail-closed over HTTP 403
+    const alteredRaw = Buffer.from(unb64(bound.daat20));
+    alteredRaw[0] ^= 0x01;
+    const altRes = await postJson('/api/delegation/verify-quorum', {
+      binding: { ...bound, daat20: b64(alteredRaw) },
+      triad,
+      allow_double_cover: true
+    });
+    assert.equal(altRes.status, 403);
+    assert.equal(altRes.body.ok, false);
+    assert.equal(altRes.body.status, 'altered');
+
+    // Standalone loop_edges holonomy endpoint
+    const evenLoop = await postJson('/api/delegation/verify-quorum', {
+      loop_edges: [{ sign: 1 }, { sign: 1 }, { sign: 1 }]
+    });
+    assert.equal(evenLoop.status, 200);
+    assert.equal(evenLoop.body.ok, true);
+    assert.equal(evenLoop.body.w1, 0);
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+    db.close();
+    rmSync(temp, { recursive: true, force: true });
+  }
 });
