@@ -1,0 +1,38 @@
+{
+  "schema": "colony.architecture_lock.v1",
+  "repo": "colonytech/pricklypair",
+  "lean_spec": {
+    "require_lean_first": true,
+    "toolchain": "leanprover/lean4:v4.35.0",
+    "root": "proofs/lean",
+    "required_files": [
+      "reverse_uno.lean"
+    ],
+    "required_theorems": [
+      "capped_impl_violates_full_domain",
+      "host_only_renderer_violates_faithfulness",
+      "fallback_runtime_violates_strip_ablation",
+      "involution_bijective",
+      "collapsing_distinguishable_states_violates_continuation"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "min_zero_import_wasm": 1,
+  "mandatory_native_symbols": [
+    "pp_jacobi_min_eigenvalue",
+    "pp_loop_holonomy",
+    "pp_daat20_seal",
+    "pp_daat20_verify",
+    "pp_borromean_eval",
+    "pp_selftest"
+  ],
+  "forbidden_patterns": [
+    "\\bforce(?:Js)?Fallback\\b",
+    "\\bcreateJsFallbackCore\\b",
+    "\\bjs-fallback\\b"
+  ]
+}

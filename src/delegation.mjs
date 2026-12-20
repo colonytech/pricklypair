@@ -4,6 +4,7 @@ import { dirname } from 'node:path';
 import { now, random, unb64, b64, canonical, world } from './store.mjs';
 import { DAAT20_DEFAULT_K0, DAAT20_DEFAULT_K1, sealDaat20, verifyDaat20,
          deriveBorromeanVector32, evaluateBorromeanTriad } from './vault.mjs';
+import { loadPricklypairCoreWasm } from './core_wasm.mjs';
 
 const context='pricklypair.agent.proof.v1';
 function requireKey(data, type) {
@@ -222,66 +223,15 @@ export function jacobiMinEigenvalue(mat, k) {
   if (!mat || mat.length < k * k || k < 2 || k > 32) {
     throw Error('Invalid symmetric matrix dimension for Jacobi solver');
   }
-  const a = new Float64Array(k * k);
-  const v = new Float64Array(k * k);
-  for (let i = 0; i < k * k; i++) a[i] = mat[i];
-  for (let i = 0; i < k; i++) v[i * k + i] = 1.0;
-
-  for (let sweep = 0; sweep < 48; sweep++) {
-    let maxOff = 0.0;
-    for (let p = 0; p < k; p++) {
-      for (let q = p + 1; q < k; q++) {
-        const val = Math.abs(a[p * k + q]);
-        if (val > maxOff) maxOff = val;
-      }
-    }
-    if (maxOff < 1e-14) break;
-    for (let p = 0; p < k; p++) {
-      for (let q = p + 1; q < k; q++) {
-        const apq = a[p * k + q];
-        if (Math.abs(apq) < 1e-15) continue;
-        const app = a[p * k + p], aqq = a[q * k + q];
-        const tau = (aqq - app) / (2.0 * apq);
-        const t = tau >= 0.0
-          ? 1.0 / (tau + Math.hypot(1.0, tau))
-          : -1.0 / (-tau + Math.hypot(1.0, tau));
-        const c = 1.0 / Math.hypot(1.0, t), s = t * c;
-        a[p * k + p] = app - t * apq;
-        a[q * k + q] = aqq + t * apq;
-        a[p * k + q] = 0.0;
-        a[q * k + p] = 0.0;
-        for (let r = 0; r < k; r++) {
-          if (r === p || r === q) continue;
-          const arp = a[r * k + p], arq = a[r * k + q];
-          a[r * k + p] = c * arp - s * arq;
-          a[p * k + r] = a[r * k + p];
-          a[r * k + q] = s * arp + c * arq;
-          a[q * k + r] = a[r * k + q];
-        }
-        for (let r = 0; r < k; r++) {
-          const vrp = v[r * k + p], vrq = v[r * k + q];
-          v[r * k + p] = c * vrp - s * vrq;
-          v[r * k + q] = s * vrp + c * vrq;
-        }
-      }
-    }
-  }
-
-  let best = 0;
-  for (let i = 1; i < k; i++) {
-    if (a[i * k + i] < a[best * k + best]) best = i;
-  }
-  const rawMin = a[best * k + best];
-  let maxRes = 0.0;
-  for (let i = 0; i < k; i++) {
-    let mv = 0.0;
-    for (let j = 0; j < k; j++) mv += mat[i * k + j] * v[j * k + best];
-    const err = Math.abs(mv - rawMin * v[i * k + best]);
-    if (err > maxRes) maxRes = err;
+  const core = loadPricklypairCoreWasm();
+  const kk = k * k;
+  for (let i = 0; i < kk; i++) core.matView[i] = mat[i];
+  if (core.ex.pp_jacobi_min_eigenvalue(k) !== 0) {
+    throw Error('Jacobi solver rejected matrix');
   }
   return {
-    minEigenvalue: Math.abs(rawMin) < 1e-13 ? 0.0 : rawMin,
-    eigenResidual: maxRes
+    minEigenvalue: core.jacobiOutView[0],
+    eigenResidual: core.jacobiOutView[1]
   };
 }
 
@@ -316,73 +266,35 @@ export function verifyLoopHolonomy(edges, { allowDoubleCover = false } = {}) {
       singleSheetConsistent: false, doubleCoverResolved: false, requiresDoubleCover: false
     };
   }
+  const core = loadPricklypairCoreWasm();
   const k = norm.length;
-  const k2 = 2 * k;
-  const lOrig = new Float64Array(k * k);
-  const lCov = new Float64Array(k2 * k2);
-  let opposingLinks = 0;
-
   for (let i = 0; i < k; i++) {
-    const { sign: s, weight: w } = norm[i];
-    if (s < 0) opposingLinks++;
-    const j = (i + 1) % k;
-    lOrig[i * k + i] += w;
-    lOrig[j * k + j] += w;
-    lOrig[i * k + j] -= s * w;
-    lOrig[j * k + i] -= s * w;
-
-    const a0 = i, a1 = i + k;
-    const b0 = s < 0 ? j + k : j;
-    const b1 = s < 0 ? j : j + k;
-    lCov[a0 * k2 + a0] += w;
-    lCov[b0 * k2 + b0] += w;
-    lCov[a0 * k2 + b0] -= w;
-    lCov[b0 * k2 + a0] -= w;
-    lCov[a1 * k2 + a1] += w;
-    lCov[b1 * k2 + b1] += w;
-    lCov[a1 * k2 + b1] -= w;
-    lCov[b1 * k2 + a1] -= w;
+    core.edgeSignsView[i] = norm[i].sign;
+    core.edgeWeightsView[i] = norm[i].weight;
   }
-
-  const w1 = opposingLinks & 1;
-  const orig = jacobiMinEigenvalue(lOrig, k);
-  const cov = jacobiMinEigenvalue(lCov, k2);
-  const eigenResidual = Math.max(orig.eigenResidual, cov.eigenResidual);
-  const singleSheetConsistent = w1 === 0 && orig.minEigenvalue < 1e-12 && eigenResidual < 1e-12;
-  const doubleCoverResolved = cov.minEigenvalue < 1e-12 && eigenResidual < 1e-12;
-  const requiresDoubleCover = w1 === 1;
-
-  if (eigenResidual >= 1e-12 || !doubleCoverResolved) {
-    return {
-      ok: false, status: 'state_mismatch', reason: 'laplacian_solver_residual_exceeded',
-      cycleLength: k, w1, opposingLinks,
-      lambdaOrient: orig.minEigenvalue, lambdaDoubleCover: cov.minEigenvalue,
-      eigenResidual, singleSheetConsistent, doubleCoverResolved, requiresDoubleCover
-    };
-  }
-  if (w1 === 0) {
-    return {
-      ok: singleSheetConsistent,
-      status: singleSheetConsistent ? 'verified' : 'state_mismatch',
-      reason: singleSheetConsistent ? 'orientable_s1_relaxed' : 'unexpected_s1_frustration',
-      cycleLength: k, w1, opposingLinks,
-      lambdaOrient: orig.minEigenvalue, lambdaDoubleCover: cov.minEigenvalue,
-      eigenResidual, singleSheetConsistent, doubleCoverResolved, requiresDoubleCover
-    };
-  }
-  if (!allowDoubleCover) {
-    return {
-      ok: false, status: 'state_mismatch', reason: 'mobius_w1_requires_double_cover',
-      cycleLength: k, w1, opposingLinks,
-      lambdaOrient: orig.minEigenvalue, lambdaDoubleCover: cov.minEigenvalue,
-      eigenResidual, singleSheetConsistent, doubleCoverResolved, requiresDoubleCover
-    };
-  }
+  const rc = core.ex.pp_loop_holonomy(k, allowDoubleCover ? 1 : 0);
+  const res = core.readHolonomyResult();
+  const common = {
+    cycleLength: res.cycleLength,
+    w1: res.w1,
+    opposingLinks: res.opposingLinks,
+    lambdaOrient: res.lambdaOrient,
+    lambdaDoubleCover: res.lambdaDoubleCover,
+    eigenResidual: res.eigenResidual,
+    singleSheetConsistent: res.singleSheetConsistent,
+    doubleCoverResolved: res.doubleCoverResolved,
+    requiresDoubleCover: res.requiresDoubleCover
+  };
+  if (rc === 2) return { ok: false, status: 'state_mismatch', reason: 'laplacian_solver_residual_exceeded', ...common };
+  if (rc === 0) return { ok: true, status: 'verified', reason: 'orientable_s1_relaxed', ...common };
+  if (rc === 3) return { ok: false, status: 'state_mismatch', reason: 'unexpected_s1_frustration', ...common };
+  if (rc === 4) return { ok: false, status: 'state_mismatch', reason: 'mobius_w1_requires_double_cover', ...common };
+  if (rc === 5) return { ok: true, status: 'verified', reason: 'mobius_double_cover_resolved', ...common };
   return {
-    ok: true, status: 'verified', reason: 'mobius_double_cover_resolved',
-    cycleLength: k, w1, opposingLinks,
-    lambdaOrient: orig.minEigenvalue, lambdaDoubleCover: cov.minEigenvalue,
-    eigenResidual, singleSheetConsistent, doubleCoverResolved, requiresDoubleCover
+    ok: false, status: 'nonconforming_peer', reason: 'invalid_holonomy_cycle',
+    cycleLength: 0, w1: 0, opposingLinks: 0, lambdaOrient: NaN,
+    lambdaDoubleCover: NaN, eigenResidual: NaN,
+    singleSheetConsistent: false, doubleCoverResolved: false, requiresDoubleCover: false
   };
 }
 

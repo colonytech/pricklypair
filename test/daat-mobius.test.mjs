@@ -339,3 +339,22 @@ test('src/server.mjs exposes live /api/delegation/verify-quorum for Z/2Z holonom
     rmSync(temp, { recursive: true, force: true });
   }
 });
+
+test('freestanding 0-import wasm32-simd128 pricklypair core passes selftest and fails closed when missing', async () => {
+  const { loadPricklypairCoreWasm } = await import('../src/core_wasm.mjs');
+  const core = loadPricklypairCoreWasm();
+  assert.equal(core.backend, 'wasm');
+  assert.equal(core.importCount, 0);
+  const rep = core.selftest();
+  assert.equal(rep.status, 'pass');
+  assert.equal(rep.daat_tamper_refused, '160/160');
+
+  const prev = process.env.PRICKLYPAIR_CORE_WASM_PATH;
+  process.env.PRICKLYPAIR_CORE_WASM_PATH = '/nonexistent/pricklypair_core.wasm';
+  try {
+    assert.throws(() => loadPricklypairCoreWasm(), /fail-closed/i);
+  } finally {
+    if (prev === undefined) delete process.env.PRICKLYPAIR_CORE_WASM_PATH;
+    else process.env.PRICKLYPAIR_CORE_WASM_PATH = prev;
+  }
+});

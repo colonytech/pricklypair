@@ -2,6 +2,7 @@ import { randomBytes, createCipheriv, createDecipheriv, scryptSync,
          createPublicKey, createPrivateKey, generateKeyPairSync, diffieHellman,
          hkdfSync, createHash, timingSafeEqual } from 'node:crypto';
 import { world, b64, unb64, now, canonical } from './store.mjs';
+import { loadPricklypairCoreWasm } from './core_wasm.mjs';
 
 function validID(id) { if(typeof id!=='string'||!/^[a-zA-Z0-9_.:@-]{1,128}$/.test(id))throw Error('Invalid vault item ID'); }
 function derive(phrase,salt){
@@ -146,31 +147,20 @@ export const DAAT20_DEFAULT_K1 = 0x9e3779b97f4a7c15n;
 const MASK64 = 0xffffffffffffffffn;
 
 export function arxMix64(x, k) {
-  let v = (BigInt(x) ^ BigInt(k)) & MASK64;
-  v = (v * 0xbf58476d1ce4e5b9n) & MASK64;
-  v = (v ^ (v >> 30n)) & MASK64;
-  v = (v * 0x94d049bb133111ebn) & MASK64;
-  v = (v ^ (v >> 31n)) & MASK64;
-  return v;
+  const core = loadPricklypairCoreWasm();
+  return BigInt.asUintN(64, core.ex.pp_arx_mix64(BigInt(x) & MASK64, BigInt(k) & MASK64));
 }
 
 export function sealDaat20(
   { tag = 0, arity = 3, refId = 0, epoch = 0, relCode = 0 } = {},
   { k0 = DAAT20_DEFAULT_K0, k1 = DAAT20_DEFAULT_K1 } = {}
 ) {
-  const raw = Buffer.alloc(DAAT20_BYTES);
-  raw.writeUInt16LE(DAAT20_MAGIC, 0);
-  raw.writeUInt8(tag & 0xff, 2);
-  raw.writeUInt8(arity & 0xff, 3);
-  raw.writeUInt32LE(refId >>> 0, 4);
-  raw.writeUInt32LE(epoch >>> 0, 8);
-  raw.writeUInt32LE(relCode >>> 0, 12);
-  const w0 = raw.readBigUInt64LE(0);
-  const w1 = raw.readBigUInt64LE(8);
-  const mix = arxMix64(w0 ^ (BigInt(k0) & MASK64), w1 ^ (BigInt(k1) & MASK64));
-  const mac32 = Number((mix ^ (mix >> 32n)) & 0xffffffffn) >>> 0;
-  raw.writeUInt32LE(mac32, 16);
-  return raw;
+  const core = loadPricklypairCoreWasm();
+  if (core.ex.pp_daat20_seal(tag & 0xff, arity & 0xff, refId >>> 0, epoch >>> 0, relCode >>> 0,
+                             BigInt(k0) & MASK64, BigInt(k1) & MASK64) !== 0) {
+    throw Error('pp_daat20_seal failed');
+  }
+  return Buffer.from(core.daatView);
 }
 
 export function readDaat20(frame) {
@@ -196,17 +186,23 @@ export function verifyDaat20(
   if (!(frame instanceof Uint8Array) || frame.byteLength !== DAAT20_BYTES) {
     return { ok: false, status: 'nonconforming_peer', reason: 'daat20_length_mismatch', frame: null };
   }
+  const core = loadPricklypairCoreWasm();
   const buf = Buffer.from(frame.buffer, frame.byteOffset, frame.byteLength);
-  if (buf.readUInt16LE(0) !== DAAT20_MAGIC) {
+  core.daatView.set(buf, 0);
+  const expArity = expectedArity === null ? -1 : (expectedArity | 0);
+  const rc = core.ex.pp_daat20_verify(BigInt(k0) & MASK64, BigInt(k1) & MASK64, expArity);
+  if (rc === -1) {
     return { ok: false, status: 'altered', reason: 'daat20_magic_mismatch', frame: null };
   }
   const parsed = readDaat20(buf);
-  const expected = sealDaat20(parsed, { k0, k1 });
-  if (!timingSafeEqual(expected.subarray(16, 20), buf.subarray(16, 20))) {
+  if (rc === -2) {
     return { ok: false, status: 'altered', reason: 'daat20_mac32_mismatch', frame: parsed };
   }
-  if (expectedArity !== null && parsed.arity !== expectedArity) {
+  if (rc === -3) {
     return { ok: false, status: 'state_mismatch', reason: 'daat20_arity_mismatch', frame: parsed };
+  }
+  if (rc !== 0) {
+    return { ok: false, status: 'altered', reason: 'daat20_verify_failed', frame: parsed };
   }
   return { ok: true, status: 'verified', reason: 'ok', frame: parsed };
 }
@@ -217,35 +213,11 @@ export function deriveBorromeanVector32(domain, material) {
     : Buffer.from(String(material), 'utf8');
   const h0 = createHash('sha256').update('pricklypair.daat20.axis0.v1|').update(String(domain)).update('|').update(matBuf).digest();
   const h1 = createHash('sha256').update('pricklypair.daat20.axis1.v1|').update(String(domain)).update('|').update(matBuf).digest();
-  const raw = Buffer.concat([h0, h1]);
-  const vec = new Float64Array(32);
-  let mean = 0;
-  for (let i = 0; i < 32; i++) {
-    vec[i] = raw.readUInt16LE(i * 2) - 32767.5;
-    mean += vec[i];
-  }
-  mean /= 32;
-  let norm2 = 0;
-  for (let i = 0; i < 32; i++) {
-    vec[i] -= mean;
-    norm2 += vec[i] * vec[i];
-  }
-  const inv = 1 / Math.sqrt(Math.max(1e-18, norm2));
-  for (let i = 0; i < 32; i++) vec[i] *= inv;
-  return vec;
-}
-
-function unitCosine(a, b) {
-  let dot = 0, na = 0, nb = 0;
-  for (let i = 0; i < a.length; i++) {
-    const x = Number(a[i]), y = Number(b[i]);
-    if (!Number.isFinite(x) || !Number.isFinite(y)) throw Error('Non-finite Borromean projection coordinate');
-    dot += x * y;
-    na += x * x;
-    nb += y * y;
-  }
-  if (!(na > 1e-18) || !(nb > 1e-18)) throw Error('Degenerate zero-norm Borromean projection');
-  return Math.max(-1, Math.min(1, dot / Math.sqrt(na * nb)));
+  const core = loadPricklypairCoreWasm();
+  core.raw64View.set(h0, 0);
+  core.raw64View.set(h1, 32);
+  core.ex.pp_borromean_normalize_raw64();
+  return Float64Array.from(core.triadAView.subarray(0, 32));
 }
 
 export function evaluateBorromeanTriad(
@@ -258,33 +230,36 @@ export function evaluateBorromeanTriad(
   }
   const [a, b, c] = vectors;
   const dim = a?.length ?? 0;
-  if (dim < 3 || b?.length !== dim || c?.length !== dim) {
+  const core = loadPricklypairCoreWasm();
+  if (dim < 3 || dim > core.triadMaxDim || b?.length !== dim || c?.length !== dim) {
     return { ok: false, status: 'nonconforming_peer', reason: 'borromean_dimension_mismatch',
       pairwiseOk: false, borromeanOk: false, cosines: [0, 0, 0], maxCos2: 1, gramDet: 0 };
   }
-  let cab, cbc, cca;
-  try {
-    cab = unitCosine(a, b);
-    cbc = unitCosine(b, c);
-    cca = unitCosine(c, a);
-  } catch {
+  for (let i = 0; i < dim; i++) {
+    core.triadAView[i] = Number(a[i]);
+    core.triadBView[i] = Number(b[i]);
+    core.triadCView[i] = Number(c[i]);
+  }
+  const rc = core.ex.pp_borromean_eval(dim, maxPairwiseCos2, minGramDet);
+  const res = core.readBorromeanResult();
+  if (rc === 2) {
     return { ok: false, status: 'state_mismatch', reason: 'degenerate_projection_vector',
       pairwiseOk: false, borromeanOk: false, cosines: [0, 0, 0], maxCos2: 1, gramDet: 0 };
   }
-  const cab2 = cab * cab, cbc2 = cbc * cbc, cca2 = cca * cca;
-  const maxCos2 = Math.max(cab2, cbc2, cca2);
-  const pairwiseOk = cab2 <= maxPairwiseCos2 && cbc2 <= maxPairwiseCos2 && cca2 <= maxPairwiseCos2;
-  const gramDet = Math.max(0, Math.min(1, 1 + 2 * cab * cbc * cca - (cab2 + cbc2 + cca2)));
-  if (!pairwiseOk) {
+  if (rc === 3) {
     return { ok: false, status: 'state_mismatch', reason: 'pairwise_dependence_rejected',
-      pairwiseOk: false, borromeanOk: false, cosines: [cab, cbc, cca], maxCos2, gramDet };
+      pairwiseOk: false, borromeanOk: false, cosines: res.cosines, maxCos2: res.maxCos2, gramDet: res.gramDet };
   }
-  if (gramDet < minGramDet) {
+  if (rc === 4) {
     return { ok: false, status: 'state_mismatch', reason: 'coplanar_borromean_forgery',
-      pairwiseOk: true, borromeanOk: false, cosines: [cab, cbc, cca], maxCos2, gramDet };
+      pairwiseOk: true, borromeanOk: false, cosines: res.cosines, maxCos2: res.maxCos2, gramDet: res.gramDet };
+  }
+  if (rc !== 0) {
+    return { ok: false, status: 'nonconforming_peer', reason: 'borromean_dimension_mismatch',
+      pairwiseOk: false, borromeanOk: false, cosines: [0, 0, 0], maxCos2: 1, gramDet: 0 };
   }
   return { ok: true, status: 'verified', reason: 'ok',
-    pairwiseOk: true, borromeanOk: true, cosines: [cab, cbc, cca], maxCos2, gramDet };
+    pairwiseOk: true, borromeanOk: true, cosines: res.cosines, maxCos2: res.maxCos2, gramDet: res.gramDet };
 }
 
 function normalizeTriadShares(shares) {

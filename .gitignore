@@ -15,5 +15,7 @@ site-export/public/
 *.sqlite-shm
 *.sqlite-wal
 *.db
-.DS_Store
 package-lock.json
+bin/pricklypair_core
+*.o
+*.tmp
