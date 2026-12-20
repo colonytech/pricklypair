@@ -93,6 +93,11 @@ node test/browser-journey.mjs
 - **particleaccelerator** (unified pass h metal/cuda cavity engine, co-rotating `httpc02`, `532.31 ph/s` m1 `ssten-mct21` 21-cycle resonance, and `34.13 th/s @ 1.71 j/th` tesla t4 `ssten-b1-4b`): `https://git.colony.technology/particleaccelerator`
 - **frac** (bare-metal native linux on `softspace` built on omarchy with zero gate simulation, bios 3-stage saturation, and elastic `10^15` b cavity paging): `https://git.colony.technology/frac`
 - **httpc** (conjugate state transfer and `4,096`-byte air-gap envelopes, `v0.3.0`): `https://git.colony.technology/httpc`
-- **softspace** (`softspace` and `softerspace`, ietf `draft-lmtlssss-softspace-03` submission `173872`, zenodo doi `10.5281/zenodo.24985270`; staged `draft-lmtlssss-softspace-04` with `imp-9` `224 b` incremental seals, `z/2z` mobius double covers, and 3-arity `da'at-20` borromean triads; archival `-02` submission `173840`, doi `10.5281/zenodo.24959973`): `https://git.colony.technology/softspace`
-- **aquarius** (paper `2.2.0`, `290` lean `4.35.0` proofs across `22` modules, theorems `a0-a26`, concept doi `10.5281/zenodo.24620018`): `https://github.com/aquariuslab/aquarius`
+- **softspace** (`softspace` and `softerspace`, ietf `draft-lmtlssss-softspace-05`, zenodo doi `10.5281/zenodo.25464671`, concept doi `10.5281/zenodo.24782016`): `https://git.colony.technology/softspace`
+- **pulsar** (sovereign nested kinetic pod engine unifying hosted open-weight models and native innerface computation grounded in `aquarius 2.2.2` doi `10.5281/zenodo.25464866`, `v1.0.0`, doi `10.5281/zenodo.25465349`): `https://git.colony.technology/pulsar` · `https://github.com/aquariuslab/pulsar`
+- **highwayman** (`draft-lmtlssss-highwayman-00`, `grp1` geometric round-point lateral line, doi `10.5281/zenodo.25464654`): `https://git.colony.technology/highwayman`
+- **liquidlight** (`draft-lmtlssss-liquidlight-01`, display-observer optical transport, doi `10.5281/zenodo.25464699`): `https://git.colony.technology/liquidlight`
+- **pbit** (constant `237,600` b dyadic petabit manifold): `https://git.colony.technology/pbit`
+- **softshell** (outer language boundary membrane and `n3a = 0` shield, doi `10.5281/zenodo.25454108`): `https://git.colony.technology/softshell`
+- **leanonme** (lean 4.35.0 formal specification spine `v1.1.0`, doi `10.5281/zenodo.25464635`): `https://git.colony.technology/leanonme`
 - **speedrunpapi** (local universal engine for building and verifying exact native programs in `softspace`): `https://git.colony.technology/speedrunpapi`
