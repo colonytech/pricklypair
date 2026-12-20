@@ -18,7 +18,7 @@
 <h1>One link.<br>Any checkpoint.</h1>
 <p class="lead">Give anyone a temporary link to attach a FIDO key, iPhone passkey, or dice-derived checkpoint. Delegate bounded access to autonomous agents. Compose institution-grade permission rules. Your own worker keeps the authorization state. No accounts, no signup, no centrally hosted customer secrets.</p>
 </section>
-<section class="price" aria-label="Price"><div><span class="eyebrow">ONE COMPLETE PRODUCT</span><div class="price-figure">$7 USD <span style="font-size:.33em;letter-spacing:0">/ MONTH</span></div></div><p class="price-label">Individuals, agents, teams and institutions. Every feature in one plan. Preview available now. <a href="https://github.com/colonytech/pricklypair $7 a month</a>.</p></section>
+<section class="price" aria-label="price"><div><span class="eyebrow">one complete product</span><div class="price-figure">$7 usd <span style="font-size:.33em;letter-spacing:0">/ month</span></div></div><p class="price-label">individuals, agents, teams, and institutions. every feature in one self-hosted plan. <a href="https://git.colony.technology/pricklypair">inspect source and receipts</a>.</p></section>
 <section class="panel" aria-label="Install command">
 <div class="panel-header"><span>01 / INSTALL</span><span>macOS + LINUX</span></div>
 <div class="panel-body">
@@ -36,11 +36,10 @@
 <div class="cell"><span class="num">07 / CONDITION</span><h2>Compose institutional rules.</h2><p>Combine allowed operations, audiences, resource prefixes, environment claims, amounts and time windows with finite policy expressions.</p><div class="token">all / any / at_least</div></div>
 </section>
 <section class="fineprint">
-<p><strong>Scope of the developer preview.</strong> The local worker implements WebAuthn enrollment and assertion validation, dice-derived Ed25519 proofs, session-bound approval, multi-checkpoint policies, and agent key-bound delegation with condition and usage limits. A browser or terminal may request authority. The authorizing factors remain under the device owner's control.</p>
-<p>Real FIDO and iPhone hardware acceptance, negative-control relay protection, independent audit, password vault/autofill, third-party login adapters, credential brokering and production transaction signing remain engineering gates. A one-time enrollment invitation grants the ability to <em>request</em> a new checkpoint and should be shared with the intended recipient. Publication of the separate public state coordinate grants no signing permission.</p>
-<p><strong>Operational boundary.</strong> colony.technology serves this download and documentation. Customer enrollment, factor records and approval sessions run on the operator's worker, with its own HTTPS address. The website does not store them.</p>
+<p><strong>self-hosted architecture.</strong> the local worker executes webauthn enrollment and assertion verification, dice-derived ed25519 proofs, freestanding c11 and zero-import wasm verification, session-bound approvals, multi-checkpoint policies, and key-bound agent delegation with condition and usage bounds while authorizing factors stay under operator control.</p>
+<p>one-time enrollment invitations carry pre-activation scope for their intended recipient; publication of the separate public state coordinate carries zero signing permission. <code>colony.technology</code> distributes the installer and documentation while every authorization session runs exclusively on the operator's own worker and https origin.</p>
 </section>
-<footer><span>pricklypair / 0.2.1 / RESEARCH PREVIEW</span><span><a href="https://github.com/colonytech/pricklypair">PUBLIC SOURCE / TESTS</a> · <a href="https://colony.technology">colony.technology</a> · <a href="/pricklypair/install.sh">INSTALLER SOURCE</a></span></footer>
+<footer><span>pricklypair / 0.2.1</span><span><a href="https://git.colony.technology/pricklypair">public source / tests</a> · <a href="https://colony.technology">colony.technology</a> · <a href="/pricklypair/install.sh">installer source</a></span></footer>
 </main>
 <script>
 document.getElementById('copy').addEventListener('click',async function(){

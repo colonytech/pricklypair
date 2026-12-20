@@ -168,7 +168,7 @@ const defaultHandler={
         try { grant=await redeemGrant(pair.origin,pair.identity,pair.request_id,pair.session_id); }
         catch(e) { return progress(handle,pair.authorization_url,String(e.message||e)); }
         if (!grant?.id || grant.approved_via!=='physical_checkpoint')
-          throw Error('Physical checkpoint approval was not verified');
+          throw Error('Physical checkpoint approval required');
         const approved=await oauth.approveConsent(request,handle,{scope:[scope]});
         const completed=await oauth.completeAuthorization({
           request:approved.request,

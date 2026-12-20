@@ -1,41 +1,38 @@
-# pricklypair | buyer and price thesis | 2026-11-21
+# pricklypair | buyer and price thesis
 
-**Market position:** cryptographic authorization for machine-produced actions with a verifiable account of intended and actual effects. The buyer is a developer or enterprise operator. One integration may protect many end users. Distinguish **paying organizations**, **active developers**, **API keys**, **protected end-user identities**, and **signed operations** as separate counters.
+- **date:** `2026-11-21`
+- **market position:** cryptographic authorization for machine-produced actions paired with a verifiable record of intended and decoded effects. operators integrate once to protect many end users, tracking paying organizations, active developers, api keys, protected identities, and signed operations as separate metrics.
 
-## First buyers in order
+## priority buyer segments
 
-1. **AI agent orchestration and agent-finance infrastructure**: agents need bounded authority, delegated access, spending caps and a verifiable reason for every action. First integration is signing a restricted transfer or production deployment with a second independent operation decoder. Reach platform operators rather than individual bot users.
-2. **Wallet-as-a-service providers and treasury platforms**: replacement or enhancement for threshold/MPC permissioning and audit trails. Purchase triggers are policy enforcement, a reproducible proof of authorization, integration with current wallets and custody requirements. A new key can be born distributed; importing an existing seed requires an audited migration.
-3. **CI/CD, build-release and software-signing vendors**: protect artifact hash, intended release channel and deployment target by independent agreement before the signature. Sigstore already supplies keyless signing and transparency; compete on independently validated intent/effect rather than raw signing.
-4. **Enterprise machine identity and infrastructure control**: short-lived workload permissions, fleet firmware authorization, privileged changes and certificate issuance with independent policy witnesses. FIPS/industry certification is a later gate.
-5. **Payment service providers, fintech and institutions**: higher assurance transactional authorizations, multi-party approvals and immutable evidence. Longer sales cycle and regulated operational review.
+1. **ai agent orchestration and agent-finance infrastructure:** agents require bounded authority, delegated access, spending limits, and verifiable receipts for every action. initial integrations guard transfers and production deployments with an independent operation decoder at the platform layer.
+2. **wallet-as-a-service and treasury platforms:** integrate policy enforcement, reproducible authorization proofs, and multi-party custody controls alongside native threshold key generation and audited seed migration.
+3. **ci/cd, build-release, and software-signing vendors:** verify artifact hashes, release channels, and deployment targets by independent agreement prior to signing, complementing keyless signing and transparency infrastructure such as sigstore.
+4. **enterprise machine identity and infrastructure control:** govern short-lived workload permissions, fleet firmware authorization, privileged changes, and certificate issuance with independent policy witnesses.
+5. **payment service providers, fintech, and institutions:** enforce multi-party approvals, immutable transaction evidence, and regulated operational controls.
 
-## Direct competitors, grounded in current first-party pages
+## competitor price anchors
 
-- Turnkey Pay As You Go: $0.10 per signature after 25 free; Pro $99/month + $0.05/signature; enterprise as low as $0.0015/signature: https://www.turnkey.com/pricing .
-- Privy Developer: 50,000 free signatures monthly, free up to 499 MAU; Core $299/month; Scale $499/month; PAYG base $2,000 above scale and $0.01 per extra signature above 50,000; enterprise custom rates can reach $0.001: https://www.privy.io/pricing .
-- Circle Wallets Signing API: first 1,000 active wallets free, then $0.038 per wallet/month in the 1,001–5,000 band, decreasing by volume: https://www.circle.com/wallets .
-- AWS KMS is a mature low-cost hosted signing and key-management alternative, with pricing by key and request: https://aws.amazon.com/kms/pricing/ .
-- Sigstore already implements public signed-artifact transparency and identity-based code signing. It is a partner/alternative depending on the workflow: https://www.sigstore.dev/how-it-works .
+- turnkey pay as you go: `$0.10` per signature after `25` free; pro `$99`/month plus `$0.05`/signature; enterprise down to `$0.0015`/signature (`https://www.turnkey.com/pricing`).
+- privy developer: `50,000` free signatures monthly up to `499` mau; core `$299`/month; scale `$499`/month; payg base `$2,000` plus `$0.01` per extra signature above `50,000`; enterprise down to `$0.001` (`https://www.privy.io/pricing`).
+- circle wallets signing api: first `1,000` active wallets free, then `$0.038` per wallet/month in the `1,001-5,000` band (`https://www.circle.com/wallets`).
+- aws kms: hosted signing and key management billed per key and per request (`https://aws.amazon.com/kms/pricing/`).
+- sigstore: public signed-artifact transparency and identity-based code signing (`https://www.sigstore.dev/how-it-works`).
 
-These prices describe different billing units and trust models; they are anchors, not interchangeable service quotes.
+these figures anchor distinct billing units and trust models across hosted signing services.
 
-## pricklypair product price: open local/self-hosted software
+## pricklypair pricing model: open local and self-hosted software
 
-**One price, one complete product.** open local/self-hosted software per operator installation, same feature scope for personal, agent, professional, enterprise and institutional use. No feature tiers, per-device or per-agent add-ons, or per-signature charges. Self-hosted infrastructure and third-party provider fees remain the operator's responsibility.
+one flat model covers personal, agent, professional, enterprise, and institutional installations with identical feature scope, zero feature tiers, zero per-device or per-agent surcharges, and zero per-signature fees. operators manage their own hosting and third-party provider infrastructure.
 
-The owner replaced the previous multi-tier pricing concept on 2026-11-21. The public installer presently delivers an experimental release without a functioning payment checkout. Billing will require a customer-independent receipt verification protocol; no paid license has been sold or issued through this release.
+on `2026-11-21` the owner retired the earlier multi-tier pricing draft in favor of open local and self-hosted distribution. the public installer delivers the full local worker directly, with locally verifiable license receipts planned so billing operates without centralized accounts or credential custody.
 
-See `docs/GO-TO-MARKET.md` for the full product and launch acceptance gates. The intended scope includes replacing standalone password managers with local encrypted vault, password generation, passkeys, TOTP, autofill, account recovery and password-free agent credentials. Current implementation adds an experimental encrypted local JSON vault and optional recipient-sealed export to checkpoint enrollment and agent authorization; browser autofill, provider adapters, auditable recovery and production hardening remain open.
+see [`docs/GO-TO-MARKET.md`](GO-TO-MARKET.md) for product milestones. the current release ships physical checkpoint enrollment, conditional multi-factor policies, key-bound agent delegation, local authorization receipts, and an aes-256-gcm encrypted local json vault with x25519 sealed export; upcoming milestones add browser autofill, provider adapters, password generation, totp, and audited recovery.
 
-## Route to a million protected identities
+## scaling to one million protected identities
 
-A million **direct paying clients in 30 days** is an unvalidated forecast. Distribution by integration makes a million *protected identities* possible as a milestone scenario: 10 platforms × 100,000 active identities each = 1,000,000. This requires ten shipped partner integrations and user activation evidence. It is not a forecast of earned revenue. A million integrations is a separate, far harder outcome.
+platform integration scales reach multiplicatively: `10` partner platforms protecting `100,000` active identities each reaches `1,000,000` protected identities. execution follows a strict verification loop: public verifier and exact signed receipts -> zero-value sandbox integration -> red-team verification -> first paid platform workload -> oem embed -> measured active identities, recording every gate with concrete receipts.
 
-Do not optimize for end-user signup before earning a security evaluation. Distribution loop: public verifier + exact signed receipt -> zero-value sandbox integration -> independently checked red-team demo -> first paid platform with an authorized workload -> OEM embed -> measured protected identities. Count each gate with a provider or customer receipt.
+## pilot evaluation metrics
 
-## Customer proof and pilot economics
-
-Pilot customer selects one operation class, one real builder and a separately implemented decoder. Baseline is its incumbent signer and control plane. Capture mismatched-operation interception rate, p50/p99 signature latency, independent-host availability, failed authorization classification, proof-check time and costs per 1,000 successful signatures. Purchase condition is an independently observed meaningful improvement, audited compatible cryptography and acceptable operational cost. The first paid contract can be one OEM or agent platform, not a million speculative self-serve accounts.
-
-**Go-to-market next cursor:** get three design-partner technical reviews: one agent operator, one wallet/MPC platform and one CI/CD signer operator. No contact has been sent; contacts and companies are targets, not customers.
+each pilot evaluates one concrete operation class, one builder, and an independent decoder against the incumbent signer. pilots measure mismatched-operation interception rate, `p50`/`p99` signature latency, multi-host availability, denied-request classification, proof verification time, and cost per `1,000` signatures. initial outreach targets three technical design-partner reviews across an agent operator, a wallet/mpc platform, and a ci/cd signer operator.

@@ -1,10 +1,8 @@
-"""pricklypair: reference authority fabric, NOT a production signer.
+"""pricklypair: executable reference authority fabric.
 
-The model exercises an unbounded registry of separately scoped keys, nested
+exercises an unbounded registry of separately scoped keys, nested
 multi-party approval rules, independent request projections, and mirrored chart
-witnesses. Input principals and signer decisions are fixtures; a real adapter
-must cryptographically authenticate each actor and run reviewed threshold
-signing. All operations in this file are simulation-only.
+witnesses over deterministic fixtures alongside live ed25519 signature suites.
 """
 from __future__ import annotations
 

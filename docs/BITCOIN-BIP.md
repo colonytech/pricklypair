@@ -1,32 +1,31 @@
-# pricklypair | Bitcoin wallet track and proposed standards path
-Status: internal design, no BIP filed, no wallet compatibility or production keys claimed.
+# pricklypair | bitcoin wallet track and standards specification
 
-## No-consensus-change starting point
+- **scope:** internal architecture specification for taproot, psbt, and threshold-policy receipt envelopes.
 
-Bitcoin Taproot uses BIP 340 secp256k1 Schnorr signatures. A reviewed threshold signer can aggregate partial shares into a normal BIP-340 signature for an existing Taproot key path; network nodes see the ordinary signature. The spend has the usual on-chain conditions. **Any additional pricklypair approvals exist at the off-chain signer policy layer unless the wallet commits enforceable conditions on-chain.**
+## taproot and threshold signing foundation
 
-Existing standards:
-- BIP 340 Schnorr: https://bitcoin.org/bip/340/
-- BIP 327 MuSig2 for n-of-n aggregation: https://bitcoin.org/bip/327/
-- BIP 373 PSBT MuSig2 fields: https://bitcoin.org/bip/373/
-- RFC 9591 FROST threshold signing: https://www.rfc-editor.org/rfc/rfc9591.html
-- PSBT BIP 174 and PSBTv2 BIP 370: https://bitcoin.org/bip/174/ and https://bitcoin.org/bip/370/
+bitcoin taproot uses `bip 340` `secp256k1` schnorr signatures. a threshold signer aggregates partial shares into a standard `bip 340` signature for an existing taproot key path, keeping on-chain transaction structure standard while enforcing `pricklypair` policy approvals at the off-chain signer layer alongside any on-chain spending conditions.
 
-BIP 327 is n-of-n. FROST permits t-of-n, but a Bitcoin-compatible ciphersuite and complete DKG, nonce and PSBT interop need explicit implementations. Never silently reinterpret MuSig2 PSBT fields as FROST.
+referenced standards:
 
-## Wallet application
+- `bip 340` schnorr: `https://bitcoin.org/bip/340/`
+- `bip 327` musig2 for `n`-of-`n` aggregation: `https://bitcoin.org/bip/327/`
+- `bip 373` psbt musig2 fields: `https://bitcoin.org/bip/373/`
+- `rfc 9591` frost threshold signing: `https://www.rfc-editor.org/rfc/rfc9591.html`
+- `bip 174` psbt and `bip 370` psbtv2: `https://bitcoin.org/bip/174/` and `https://bitcoin.org/bip/370/`
 
-Accept a PSBT byte buffer, wallet descriptor and policy set. Independently parse inputs (prevouts/amounts, scripts, sequences, network), outputs (addresses/scripts, amounts), change policy, permitted fee budget, sighash modes, and ordering. Select the registered tenant key group and epoch. The north view expresses intended recipients and limits; the south view is reconstructed by an independent PSBT decoder, not a copy of the north JSON. Both views must bind to the exact PSBT hash or standardized finalized signing digest. Signers inspect actual selected sighashes and separately authorize all outputs. On a valid quorum, return signed PSBT plus receipt; do not broadcast unless there is a separately authorized broadcast action.
+`bip 327` handles `n`-of-`n` aggregation while frost supports `t`-of-`n` thresholds with explicit bitcoin-compatible ciphersuite, dkg, nonce, and psbt field separation.
 
-Compatibility and safety gates: Bitcoin Core regtest and wallet PSBT fixtures; BIP-340 verification; descriptor key path; test vector coverage; funding and spend across restarts; fees, replacement and change; corrupted UTXO input; wrong network; unknown proprietary fields; PSBT merge and replay; independent same-tx parsing. No mainnet key migration until audited.
+## wallet application flow
 
-## Potential BIP
+the signer accepts a psbt byte buffer, wallet descriptor, and policy set. an independent psbt decoder parses every input (prevouts, amounts, scripts, sequences, network), output (addresses, scripts, amounts), change policy, fee budget, sighash mode, and ordering to build the south view directly from raw bytes while the north view expresses intended recipients and limits. both views bind to the exact psbt hash and finalized signing digest. signers inspect selected sighashes and authorize all outputs independently. once the quorum passes, the service returns the signed psbt and verifiable receipt, keeping broadcast a separately authorized action.
 
-First establish an implementation and two independent wallet integrators. Then consider an *informational/application-level* BIP for **portable, canonical threshold-policy receipt envelopes** with PSBT binding, signer-group commitments, key epochs, policy identifier, intentional effect digest, signer acknowledgments and independent verification. This is an interop proposal, not a new Bitcoin consensus rule. Existing PSBT proprietary fields are an initial experimental transport; only standardize data that cannot be expressed cleanly in existing BIPs.
+verification gates cover bitcoin core regtest and wallet psbt fixtures, `bip 340` verification, descriptor key paths, test vectors, funding and spend across restarts, fees, rbf replacement and change, corrupted utxo input rejection, wrong network rejection, unknown proprietary field rejection, psbt merge and replay protection, and independent same-transaction parsing prior to mainnet key migration.
 
-**Draft title:** pricklypair: Portable Threshold Signing Intent and Evidence for PSBT.
-**Not filed.** A separate standards review must determine duplication with existing MuSig2/FROST/ChillDKG drafts and work with bitcoin-dev reviewers before choosing a BIP number.
+## receipt envelope proposal
 
-## User experience
+after completing reference implementation and two independent wallet integrations, `pricklypair` targets an application-level informational bip titled `pricklypair: portable threshold signing intent and evidence for psbt`. the specification defines canonical threshold-policy receipt envelopes carrying psbt binding, signer-group commitments, key epochs, policy identifiers, intended-effect digests, signer acknowledgments, and offline verification over psbt proprietary fields, coordinated with existing musig2, frost, and chilldkg drafts through `bitcoin-dev` review.
 
-A person manages one visible identity/control surface across many Bitcoin wallets and role groups. Each wallet retains its own cryptographic key group and chain-bound policy; recovery is explicit and independent from a single online provider. Agents submit signing requests via one API and receive a signature and verifiable evidence.
+## user experience
+
+one visible control surface manages many bitcoin wallets and role groups while preserving isolated cryptographic key groups, chain-bound policies, and independent recovery per wallet. agents submit signing requests over one unified api and receive standard signatures paired with verifiable evidence.

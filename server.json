@@ -5,8 +5,8 @@
   "description": "npx pricklypair | FIDO, passkey, dice checkpoints; operation approvals; agent grants",
   "websiteUrl": "https://colony.technology/pricklypair",
   "repository": {
-    "url": "https://github.com/colonytech/pricklypair",
-    "source": "github"
+    "url": "https://git.colony.technology/pricklypair",
+    "source": "forgejo"
   },
   "version": "0.2.1",
   "remotes": [

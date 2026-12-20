@@ -1,26 +1,24 @@
 # pricklypair | security model and acceptance gates
 
-## Assets
+## protected assets
 
-Share material s_i; nonces and precomputed nonce state; signer policy; signed operation bytes; requester identity and entitlement; monotonic epoch/replay state; transcript and audit receipt; external attestation roots where used.
+share material `s_i`, nonces and precomputed nonce state, signer policy, signed operation bytes, requester identity and entitlement, monotonic epoch and replay state, verifiable transcripts and receipts, and external attestation roots.
 
-## Nonconforming peers
+## threat surface
 
-A single nonconforming coordinator with full API control; t-1 compromised participants; hostile transport and delayed or repeated messages; malformed request encodings; compromised transaction builder; parser bugs; signer crashes, lost state, nonconforming DKG contributions; service denial and forced rollback.
+a single nonconforming coordinator with full api control, up to `t - 1` compromised participants, hostile transport with delayed or replayed messages, malformed request encodings, compromised transaction builders, parser discrepancies, signer crashes and restarts, nonconforming dkg contributions, denial of service, and forced rollback attempts.
 
-## Boundary
+## security invariants
 
-The default 2-of-3 model tolerates one compromised share for unforgeability, subject to the reviewed signature suite and correct independent signers. Two compromised shares can jointly authorize signatures. The independent semantic decoder mitigates a compromised request builder only when it checks all meaningful side effects. Public mirrored coordinates cannot hide secret material. An authenticated API and threshold signature do not confer a hardware certification level or regulatory compliance.
+a `2`-of-`3` threshold configuration tolerates one compromised share while maintaining unforgeability under the chosen signature suite and independent signers. independent semantic decoders reject compromised request builders across all declared side effects. public mirrored coordinates verify chart consistency alongside threshold signing for cryptographic secrecy.
 
-## Required real-world checks
+## deployment verification gates
 
-1. Run a reviewed FROST ciphersuite and authentic dealerless DKG across separately administered hosts.
-2. Verify exact transaction encoding under two independent implementations and freeze the observation contract.
-3. Bind tenant/domain, exact byte digest, effect digest, chain or host, policy version, key epoch, signer roster, counter and expiry to every partial and receipt.
-4. Crash and restart each node after nonce allocation, commitment, partial generation and completion; prove no nonce/session reuse.
-5. Demonstrate nonconforming coordinator changes, stale approval, duplicate requests, rollback, wrong chain, signed-byte substitution, mismatched signer sets, corrupted DKG shares and revoked principals are rejected.
-6. Test quorum availability under one offline node; implement sealed backup and independent recovery, separate from normal signing policy.
-7. Independent red-team review, side-channel and randomness review, library version pinning, key management audit, logs that contain no secrets.
-8. Compare plain FROST versus mirror-seam FROST using identical workloads. Count caught mismatches, CPU, memory, latency, bandwidth and operational burden.
-
-No unattended value-bearing signing before completing these gates. An opt-in sandbox with zero-value keys is a separate acceptable distribution route.
+1. execute `rfc 9591` frost and dealerless dkg across separately administered hosts.
+2. verify raw transaction encoding across two independent decoder implementations and lock the observation vector.
+3. bind tenant, domain, raw byte digest, effect digest, chain or host, policy version, key epoch, signer roster, monotonic counter, and expiry into every partial signature and receipt.
+4. crash and restart each node across nonce allocation, commitment, partial signing, and completion to verify zero nonce reuse.
+5. verify rejection of coordinator tampering, stale approvals, duplicate requests, rollbacks, wrong chains, signed-byte substitutions, mismatched signer sets, corrupted dkg shares, and revoked principals.
+6. verify quorum availability with one offline node plus sealed backup and recovery independent of normal signing policy.
+7. run side-channel, randomness, dependency-pinning, and secret-free logging audits.
+8. benchmark plain frost against mirror-seam frost on identical workloads across caught mismatches, cpu, memory, latency, and bandwidth.

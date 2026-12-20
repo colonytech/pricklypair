@@ -177,7 +177,7 @@ export function redeemAgentGrant(db,{request_id,nonce,issued_at,signature}){
     return output;
   }catch(e){db.exec('ROLLBACK');throw e;}
 }
-// Management is limited to delegations physically approved for this signing key.
+// management is scoped strictly to delegations physically approved for this signing key.
 // Management signatures cannot authorize another agent or access another user's grants.
 export function manageAgentGrants(db, input, verb) {
   if (!['list', 'revoke'].includes(verb)) throw Error('Invalid management operation');

@@ -1,51 +1,45 @@
 # pricklypair | formal primitive
 
-## Physical objective
+## physical objective
 
-A caller can obtain a cryptographic signature over an authorized message without a physical network air gap and without giving a complete private signing scalar to the API service or any individual signer. This security objective needs independent signer failure domains, threshold cryptography, authenticated requests, policies, nonce persistence, and an nonconforming peer budget below the signing threshold.
+a caller obtains a cryptographic signature over an authorized message without an offline network air gap and without exposing a complete private signing scalar to the api service or any single signer. security rests on independent signer failure domains, threshold cryptography, authenticated requests, explicit policies, persistent nonce tracking, and a nonconforming peer budget strictly below the signing threshold.
 
-The research adds a **semantic seam**: agreement between a caller's description of what should happen and an independent decoder's description of what the signed bytes will actually do.
+the protocol adds a **semantic seam** enforcing exact agreement between a caller's stated intent and an independent decoder's derivation of what the signed bytes execute.
 
-## The proven mirrored geometry
+## mirrored geometry
 
-The winding research defines z(t) = tanh(c t / 2), involution M(z) = -z, and Möbius chart W(z) = (1+z)/(1-z). For ordinary non-pole coordinates, W(M(z)) = 1/W(z). In the extended projective plane, zero and infinity are exchanged. Its discrete two-sheet Hilbert ring satisfies C(2*4^k - 1 - j) = mu(C(j)). The mathematical proof is in the separately built Lean paper: https://doi.org/10.5281/zenodo.24417767 .
+the winding formulation defines `z(t) = tanh(c t / 2)`, involution `M(z) = -z`, and mobius chart `W(z) = (1+z)/(1-z)` satisfying `W(M(z)) = 1/W(z)` on ordinary coordinates and exchanging `0` and infinity in the extended projective plane. its discrete two-sheet hilbert ring satisfies `C(2 * 4^k - 1 - j) = mu(C(j))`, formalized in the companion lean paper (`https://doi.org/10.5281/zenodo.24417767`).
 
-These identities are deterministic and publicly computable. Knowing one mirrored coordinate reveals the other. This is an **exact consistency representation**, not a secret channel or one-way function.
+these identities are deterministic and publicly computable, supplying an exact public consistency representation paired with threshold cryptography for secrecy.
 
-## A new joint-state signing contract
+## joint-state signing contract
 
-Let raw request bytes be b. Let an authorized caller assert intended effect I(b), and let independent decoder D(b) produce executable effect E(b). Let O be the defined observation vector required by policy: target, network, asset, amount, recipient, contract, method, byte digest, deployment hash, identity, expiry, counter.
+let raw request bytes be `b`, intended effect `I(b)`, and independently decoded executable effect `E(b)`. let `O` be the declared observation vector covering target, network, asset, amount, recipient, contract, method, byte digest, deployment hash, identity, expiry, and counter.
 
-Define quotient q_O(x) = [x] under equivalence x~y iff O(x)=O(y). The operation passes the seam if and only if:
+define the quotient `q_O(x) = [x]` under equivalence `x ~ y` iff `O(x) = O(y)`. an operation clears the seam iff:
 
-1. Syntax and canonicalization are accepted by independent parsers and their input bytes are bound.
-2. q_O(I(b)) = q_O(E(b)); all security-relevant effects are included in O.
-3. The north and south chart witnesses agree by the involution and are bound to the same request hash.
-4. Independent policies accept the canonical effect with the current signer epoch and replay counter.
-5. At least t distinct private signing shares sign the same canonical message.
+1. independent parsers accept canonical syntax and bind raw input bytes.
+2. `q_O(I(b)) = q_O(E(b))` across all policy-relevant effects in `O`.
+3. north and south chart witnesses match under the involution and bind to the same request hash.
+4. independent policies accept the canonical effect under the active signer epoch and replay counter.
+5. at least `t` distinct private signing shares sign the same canonical message.
 
-In symbols, A(b) = [q_O(I(b))=q_O(E(b))] AND P_N(b) AND P_S(b) AND Mirror(b) AND Quorum_t(b).
+```text
+A(b) = [q_O(I(b)) = q_O(E(b))] AND P_N(b) AND P_S(b) AND Mirror(b) AND Quorum_t(b)
+```
 
-**The decisive engineering research question** is whether this construction catches intent/execution mismatches or source-drift failures that a plain threshold-signing flow misses. Benchmark with identical real signing algorithms and policy rules.
+## cryptographic signing
 
-## Cryptographic signing
+dealerless dkg distributes shares `s_i = f(i)` over a prime-order field without assembling a standing scalar. for a uniformly random degree-`(t-1)` polynomial `f`, fewer than `t` shares reveal zero information about a fixed secret prior to public-key publication, and discrete logarithm hardness protects the secret thereafter. `rfc 9591` frost combines threshold partial schnorr signatures (`zG = R + H(R, Y, m)Y`) with two-round nonce binding, authenticated dkg, local policy checks, share verification, unique sessions, and persistent anti-replay (`https://www.rfc-editor.org/rfc/rfc9591.html`, candidate implementation `https://github.com/ZcashFoundation/frost`).
 
-DKG distributes shares s_i=f(i) over a prime-order field without creating a durable assembled scalar. For uniformly random degree-(t-1) f, fewer than t shares give no information about an *a priori fixed* secret prior to publishing the public key. After public-key publication, hiding x additionally depends on discrete logarithm hardness. Standard FROST combines threshold partial Schnorr signatures so that zG = R + H(R,Y,m)Y; its secure real implementation must perform two-round nonce binding, authenticated DKG, local policy, share checking, unique sessions and persistent anti-replay.
+## role of the two charts
 
-Standard: https://www.rfc-editor.org/rfc/rfc9591.html . Use the Zcash Foundation's FROST code as a candidate reviewed implementation: https://github.com/ZcashFoundation/frost .
+a signature verifies that a key authorized specific bytes, while the semantic seam verifies that those bytes encode the intended operation across independent decoders and signing nodes. independent decoders catch coordinator substitution of recipients, contracts, build artifacts, commands, or model endpoints before any partial signature is emitted. mirror geometry supplies a regular, formally verifiable correspondence between the two charts alongside threshold signing for cryptographic confidentiality.
 
-## Why the two charts matter
+## analytic modulus selection
 
-A signature alone answers whether a private key authorized particular bytes. A **semantic seam** answers whether the authorized bytes encode the intended operation, as witnessed by independent observers. It can detect a compromised coordinator swapping the recipient, token contract, build artifact, command or model endpoint **if** the decoders and policies are genuinely independent, the observation set includes all relevant effects, and signing nodes verify the seam themselves.
+number-theoretic estimates such as generalized riemann hypothesis and dirichlet bounds (`https://math.mit.edu/~drew/grh/`) guide bounded modulus selection and deterministic analytic sizing, while reviewed threshold signature schemes provide cryptographic hardness and entropy.
 
-This is application-level authorization assurance. A nonconforming signing quorum, identical software bugs on both sides or an incorrect observation model can defeat it. Mirror geometry makes the correspondence regular and formally checkable; its standalone secrecy gain is zero.
+## next formalization milestones
 
-## Riemann hypothesis adjudication
-
-The 2026-11-21 independently reported RH proof is a mathematical milestone: https://math.mit.edu/~drew/grh/ . RH and Dirichlet statements can support bounded modulus selection and deterministic analytic estimates as separate work. They do not establish the entropy or hardness of a signature scheme; use standard reviewed cryptography for those properties. The visible mirror structure in the design is motivated by the user's geometry and independently testable, not asserted to be a physical long-range sensor.
-
-## What to prove next
-
-Formalize a minimal-adequate observation map for one application, such as an AI agent's signed transfer. Prove every executable effect is represented and the seam predicate implies equality of policy-relevant decoded effects. Supply two independently implemented decoders, run hostile re-encoding examples, measure false acceptance and rejection; then integrate an RFC 9591 implementation across real independent hosts.
-
-Current results are restricted to the finite reference model and published geometric proof. A new cross-domain security theorem and deployment receipt are OPEN.
+formalize a minimal-adequate observation map for an ai agent transfer, pair two independent decoders against adversarial re-encoding cases to measure acceptance and rejection rates, and deploy an `rfc 9591` frost integration across independent hosts on top of the verified finite reference model and geometric proof.

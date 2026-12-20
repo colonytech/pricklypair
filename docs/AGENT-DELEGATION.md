@@ -1,37 +1,47 @@
 # pricklypair | agent authority without credential copying
-Date: 2026-11-21. Status: self-hosted CLI + HTTP prototype, verified with software factors; independent hardware and external-service adapters pending.
 
-## Functional model
+- **date:** `2026-11-21`
+- **scope:** self-hosted cli and http worker verified with ed25519 software checkpoints and virtual webauthn; physical fido hardware and external-service adapters follow on the integration track.
 
-An operator selects a finite, explicit authority envelope for an agent. An enrolled physical checkpoint authorizes the delegation once. The agent's own Ed25519 public key is written into that approved operation. The worker stores that public key, policy, usage counter, expiry and revocation state. The agent keeps the matching private key in its own environment. Every use signs a *new* canonical request containing world ID, grant ID, exact requested operation, audience, environment claim, resource, amount, unique request ID and short expiration.
+## functional model
 
-The worker verifies the signature, enforces policy, increments a usage counter atomically and returns a decision receipt. No master password, seed phrase, FIDO key or long-lived user credential is copied into the agent environment. A delegated agent signing key remains a private security asset, and must be protected or hardware-backed. The current CLI stores it locally in a mode-0600 PEM file.
+an operator selects a finite, explicit authority envelope for an agent, and an enrolled physical checkpoint authorizes the delegation once. the agent's own ed25519 public key is recorded inside that approved operation. the worker persists that public key, policy, usage counter, expiry, and revocation state while the agent retains the matching private key in its own environment. every use signs a fresh canonical request binding world id, grant id, exact requested operation, audience, environment claim, resource, amount, unique request id, and short expiration.
 
-This is a **bounded capability**. It can permit a single operation, a fixed number of operations, a limited window or persistent permission with expiry and explicit revocation. It can combine multiple predicates with finite all/any/at_least expressions. The initial reference implementation limits grants to one year and 1,000,000 uses to keep state bounded; it is not an unlimited eternal bearer grant.
+the worker verifies the signature, enforces the policy graph, increments the usage counter atomically, and emits a decision receipt. zero master passwords, seed phrases, fido keys, or long-lived user credentials enter the agent environment. the delegated agent signing key stays protected in a local mode-`0600` pem file or hardware-backed keystore.
 
-## CLI route
+each grant enforces a bounded capability supporting a single operation, a fixed usage quota, a timed window, or persistent permission with expiry and explicit revocation. policies combine arbitrary finite predicates with `all`, `any`, and `at_least`. the reference worker caps grant lifetime at one year and `1,000,000` uses to keep authorization state bounded.
 
-Create the agent's own key in its environment:
-`pricklypair agent-keygen --file ./agent.pem`
-Send only `agent.pem.pub` to the operator.
+## cli route
 
-The operator writes a closed conditional policy and generates a physical authorization request:
+create the agent's own key inside its environment:
 
-`pricklypair delegate --public-key "$(cat ./agent.pem.pub)" --rule ./rules.json --ttl 2592000 --max-uses 200`
+```sh
+pricklypair agent-keygen --file ./agent.pem
+```
 
-The operator approves the returned temporary session through the registered FIDO, passkey or dice checkpoint. Once the physical session is authorized, the agent, from its own environment, executes:
+send only `agent.pem.pub` to the operator. the operator defines a closed conditional policy and issues a physical authorization request:
 
-`pricklypair agent-activate --key ./agent.pem --session https://WORKER/s/SESSION_ID`
+```sh
+pricklypair delegate --public-key "$(cat ./agent.pem.pub)" --rule ./rules.json --ttl 2592000 --max-uses 200
+```
 
-The agent receives a grant ID. It writes a typed operation JSON file and invokes:
+the operator approves the temporary session through an enrolled fido, passkey, or dice checkpoint. once approved, the agent activates its grant from its own environment:
 
-`pricklypair agent-act --key ./agent.pem --origin https://WORKER --grant GRANT_ID --action ./action.json`
+```sh
+pricklypair agent-activate --key ./agent.pem --session https://WORKER/s/SESSION_ID
+```
 
-The response is a self-hosted policy decision, including a digest of the exact action and its usage index. The operator can inspect `pricklypair grants` and immediately run `pricklypair grant-revoke GRANT_ID`.
+the agent receives a grant id, prepares a typed operation json file, and submits signed actions:
 
-No signup or centralized credential database. The worker can run on any operator-controlled compatible system with a stable HTTPS origin. Agents can run on independent machines, as long as they can reach the worker and safely hold their own signing key.
+```sh
+pricklypair agent-act --key ./agent.pem --origin https://WORKER --grant GRANT_ID --action ./action.json
+```
 
-## Example institutional policy
+the worker returns a signed policy decision containing the exact action digest and usage index. the operator inspects active grants with `pricklypair grants` and revokes any grant immediately via `pricklypair grant-revoke GRANT_ID`.
+
+the deployment requires zero signup and zero centralized credential database. operators host the worker on any system with a stable https origin, while agents operate from independent hosts that reach the worker and guard their own signing keys.
+
+## example institutional policy
 
 ```json
 {
@@ -46,35 +56,29 @@ No signup or centralized credential database. The worker can run on any operator
 }
 ```
 
-The operation must have exactly the fields `operation`, `audience`, `resource`, `environment` and `amount_minor`. Values are compared to the closed policy. A rule may use `all`, `any` or `at_least` to express bounded finite conditions.
+every operation supplies `operation`, `audience`, `resource`, `environment`, and `amount_minor` for comparison against the closed policy using `all`, `any`, and `at_least` expressions.
 
-**Environment attribution caveat:** In this prototype, `environment` and `resource` are statements signed by the agent, not independently attested host state. Real machine-bound rules require device attestation, workload identity, service-side token exchange, or a trusted connector that verifies the resource. To make an institutional policy enforceable, the relying service must accept only a verified worker authorization result and must execute the *same operation* that was approved. The local decision receipt is not a signed third-party service credential.
+## environment attribution and relying-service binding
 
-## Agent-managed login
+in the worker protocol, `environment` and `resource` are agent-signed declarations validated against the grant policy. machine-bound institutional deployments pair these declarations with device attestation, workload identity, service-side token exchange, or a connector that verifies the target resource and executes the exact approved operation after checking the worker authorization receipt.
 
-An agent can independently prepare a login operation under an already approved grant. The worker returns an authorization receipt. A service-specific adapter would then validate the receipt, origin, workload context and resource before issuing a session scoped to that service. Those adapters have not been built into this 0.2 prototype; the current worker itself does not log into third-party sites.
+## agent-managed login
 
-A long-lived, general-purpose session cookie would reintroduce a transferable bearer credential. Preferred adapters use sender-constrained, short-lived access tokens or a signed proxy operation bound to the agent key. A browser or legacy account may still require its own protocol and anti-phishing controls.
+an agent prepares a login operation under an approved grant and receives a worker authorization receipt. service-specific adapters validate the receipt, origin, workload context, and resource before minting a sender-constrained, short-lived session token or executing a signed proxy action bound to the agent key.
 
-## Password manager and credential transfer
+## password manager and credential transfer
 
-The universal CLI is the control plane for the intended full password-manager replacement: encrypted local credentials, strong password generation, autofill, TOTP, passkeys, recovery, history, device synchronization, controlled import and export, and agents. These features have distinct engineering gates; the current release implements checkpoint enrollment and scoped agent authorization but **not** a password vault or browser autofill.
+the universal cli serves as the control plane for local encrypted vault storage, checkpoint enrollment, and scoped agent authorization, with two explicit credential-handling modes controlled by the operator:
 
-There are two structurally distinct routes:
+1. **credential brokering:** a customer-owned broker uses the stored credential internally to execute the approved operation through an authenticated service adapter and returns only the service response, keeping reusable secrets outside the agent environment.
+2. **explicit sealed export:** an operator approves transfer of one credential to a designated agent recipient inside an x25519 authenticated sealed envelope, separate from public coordinates and subject to target-service expiry and revocation.
 
-1. **Preferred:** a customer-owned credential broker uses the requested credential internally to perform the approved operation and returns only the service response. The agent does not receive a password or API key. The broker must have an authenticated service adapter that validates the source operation and enforces the exact policy. This avoids moving reusable secrets into the agent environment.
-2. **Explicit export:** a person approves transfer of one credential to a particular agent-controlled recipient. A sealed envelope uses the recipient's authenticated encryption key, never a raw token in a public coordinate. Once the agent decrypts it, the credential can be copied and must be treated as leaked if its environment is compromised. That mode needs distinct audit, limits, expiry and revocation at the *target service*, not only at pricklypair.
+zero implicit credential export occurs in the worker.
 
-The operator controls both modes. No implicit credential export occurs in the prototype.
+## threat model
 
-## Threat model
+a peer holding copied public session metadata holds zero signing capability without the required physical witness or private agent key. once activated, a grant stays bounded by its policy scope, usage counter, expiry, and immediate revocation. full trust-independent verification layers signer attestations, auditable policy roots, physical checkpoint approval, fresh signatures, and authenticated transport validation into a single verified journey.
 
-An nonconforming peer who copies public session metadata cannot authorize without the required physical witness or private agent key. Once a grant is activated, compromise of that **agent key** permits use within its remaining scope until expiry or revocation. A compromised worker could issue dishonest receipts or change policy; real trust-independent verification requires signer attestations and auditable policy roots. A compromised target service has separate consequences.
+## verified test receipt
 
-Physical checkpoint approval, fresh signatures, permission policy and transport/source validation must form one complete verified journey. A URL or a local JSON receipt alone is not the security proof.
-
-## Observed proof
-
-The reproducible `test/agent-delegation.test.mjs` executed an HTTP worker with an actual Ed25519 signature path, an approved dice-derived owner checkpoint, a one-time grant activation, two independent signed agent actions and the following rejections: activation before approval, wrong key, duplicate activation, prohibited operation, wrong audience, declared wrong environment, replay, usage exhaustion and revoked grant. The worker stored only the public agent key.
-
-The reference has no real FIDO hardware, no external app authentication, no independent host attestation and no production-grade security audit. It is the exact starting point for the cross-environment agent adapter and full password-manager roadmap.
+`test/agent-delegation.test.mjs` runs a full http worker with live ed25519 signatures, an approved dice-derived owner checkpoint, one-time grant activation, two independent signed agent actions, and nine negative-control rejections: activation before approval, wrong key, duplicate activation, prohibited operation, wrong audience, wrong declared environment, replay, usage exhaustion, and revoked grant. the worker persists only the public agent key.

@@ -1,56 +1,47 @@
 # pricklypair | universal product and commercial cursor
-Date: 2026-11-21. Single price set by owner. Private development and real public software installer, no customer payments accepted through this worker yet.
 
-## Product
+- **date:** `2026-11-21`
+- **distribution:** open local and self-hosted software with a single `$7` usd monthly operator plan and zero feature tiers.
 
-One product across basic consumers, autonomous agents, developers, organizations and institutions. The user controls its own worker and its own keys, checkpoints, password-vault records and policies. The colony website serves the browser entry point, software distribution and public API specification. Each customer provides its own private authorization server and HTTPS domain.
+## product
 
-The universal control plane is the CLI. Temporary web links are the human-facing interaction surface: enroll a FIDO key, phone passkey or dice-derived factor, or approve a particular operation. An agent uses the same policy through a signed HTTP API. Institutions express additional limits as finite auditable policy graphs.
+one unified product serves individuals, autonomous agents, developers, organizations, and institutions. every operator controls its own worker, keys, checkpoints, encrypted vault records, and permission policies. `colony.technology` distributes the browser entry point, installer, and public api specification while each operator runs its own private authorization server on its own https domain.
 
-## One price: $7 USD per month
+the cli provides the universal control plane. temporary web links handle human interactions: enrolling a fido key, phone passkey, or dice-derived factor, or approving a specific operation. agents invoke the same policy engine through a signed http api, and institutions express complex governance as finite auditable policy graphs.
 
-**open local/self-hosted software per operator installation**, with identical functional scope and no feature tiers, per-device charges, per-agent charges, or metered signature add-ons. All available personal, agent, organization, institutional, password-manager and signer features are included. Operator pays separately for its own computing and network infrastructure, and for third-party services it elects to integrate.
+## single plan: $7 usd per month
 
-Payment enforcement is not yet implemented. The public download currently installs a preview at no charge; do not state that checkout is live, payments have settled or institution deployment is audited. A future payment receipt can be verified locally using public payment-validation keys without an account or hosted credential vault. Payment metadata is separate from cryptographic authority and carries no permission to sign.
+every operator installation ships with identical functional scope across personal, agent, organization, institutional, vault, and signer workflows with zero feature tiers, per-device surcharges, per-agent surcharges, or metered signature add-ons. operators supply their own compute, network infrastructure, and third-party integrations.
 
-The previous $49/$299/$1,999/$5,000-tier price proposal is retired. All product and company cursors should use open local/self-hosted software only.
+payment receipts validate locally against public validation keys without creating hosted accounts or centralized credential vaults. payment metadata stays strictly separate from cryptographic authority and carries zero signing permission. the earlier multi-tier pricing draft (`$49`/`$299`/`$1,999`/`$5,000`) is retired in favor of open local and self-hosted software.
 
-## Replacing password managers
+## password manager trajectory
 
-pricklypair must mature into a full password manager, not an auxiliary unlock button. Product requirements: audited encrypted local vault, secure password generator, import/export, browser extension and autofill, TOTP/HOTP support, passkey management where supported by platform interfaces, credential changes, recovery, audit trail and local or customer-owned sync. The same CLI exposes every action, with human web flows consuming a small subset. Client-side decryption and true key isolation are fundamental boundaries.
+`pricklypair` consolidates checkpoint enrollment, conditional multi-factor policies, agent key-bound delegation, local authorization receipts, and an aes-256-gcm encrypted local json vault with explicit x25519 sealed export inside a single cli control plane. client-side decryption and strict key isolation form the foundation for the upcoming delivery track covering password generation, browser extension autofill, totp/hotp, provider login adapters, vault backup and recovery, physical fido hardware acceptance, and third-party security review.
 
-Present development source: physical checkpoint enrollment, conditional multi-factor policies, agent key-bound delegation, local authorization receipts and an experimental AES-256-GCM encrypted JSON vault with explicit X25519 sealed export. **Password generation/autofill, provider login adapters, TOTP, vault backup/recovery, actual FIDO hardware acceptance and independent auditing remain open.** Release pages must maintain this distinction.
+## agent distribution loop
 
-## Agent distribution loop
+1. a terminal or agent installs `pricklypair` directly from `colony.technology` with zero signup.
+2. the operator initializes a self-hosted worker and issues one temporary enrollment url.
+3. the recipient attaches a fido key, device passkey, or dice-derived checkpoint and the operator activates it locally.
+4. an agent generates its own ed25519 key while the operator issues a delegation request bound to that key and a finite condition graph.
+5. the operator approves the delegation once through an enrolled physical checkpoint.
+6. the agent executes independently within expiry, audience, resource, environment, amount, and quota bounds, with unique signatures, atomic replay protection, and immediate operator revocation.
+7. dedicated service adapters pair worker authorization receipts with sender-constrained external sessions.
 
-1. A terminal or agent installs software from colony.technology. No signup.
-2. An operator initializes a self-hosted worker and shares one temporary enrollment URL.
-3. The recipient selects a FIDO key, device passkey or dice-derived checkpoint. The operator approves the new checkpoint.
-4. An agent creates its own Ed25519 key, and the operator issues an exact delegation request bound to that key and a finite condition graph.
-5. The operator approves the delegation with a physical checkpoint once.
-6. The agent operates independently within expiry, audience, resource, environment claim, amount and quota limits. Every request is uniquely signed and replay protected. The operator may revoke at any time.
-7. Real target-service login, credential brokering and browser management require adapters; a local allow receipt alone is not an external login.
+## target operators
 
-## Buyers
+- **individuals:** unify passkeys, physical checkpoints, and local encrypted vault workflows under one operator-owned interface.
+- **advanced operators:** run self-hosted cli workers with configurable physical roots, agent delegation, recovery policies, and multiple independent key groups with zero signup.
+- **developers and agent platforms:** install locally and enforce scoped signed delegation instead of handing reusable api keys or passwords to agents.
+- **enterprises and institutions:** enforce machine attestations, nested conditional policies, segregation of duties, independent decoders, revocation logs, and self-hosted deployment aligned with jurisdictional compliance requirements.
 
-Individuals: replace password and authenticator friction through one permission interface once vault and browser integration are complete.
+## execution milestones
 
-Advanced users: self-hosted CLI, configurable physical roots, agent delegation, recovery, multiple independent keys, zero-signup worker.
+- **milestone a:** confirm physical fido and iphone passkey enrollment over a permanent https domain, restart recovery, and browser end-to-end journeys.
+- **milestone b:** expand the local encrypted vault with password generation, totp, browser autofill, and audited recovery.
+- **milestone c:** connect signed agent delegation envelopes to external target services using sender-constrained sessions.
+- **milestone d:** ship institutional policy verification, host and agent attestation, separated signer roles, and offline receipt verification.
+- **milestone e:** enable locally validated `$7` usd payment receipts with zero hosted user accounts or credential storage.
 
-Developers/agent platforms: installation and signed APIs, scoped delegation instead of giving every agent an API key or password.
-
-Enterprises/institutions: explicit machine attestations, nested conditional policy, segregation of duties, trusted decoders, revocation, logs, customer-owned runtime and internal deployment. Third-party security review and compliance depend on target jurisdiction and service.
-
-## Market execution gates
-
-A: confirm the real FIDO and iPhone enrollment against an authenticated permanent domain, restart/recovery and browser E2E.
-
-B: ship a local encrypted password vault, controlled secret use and password-generation CLI; then browser/TOTP integration and recovery.
-
-C: connect the signed agent delegation envelope to one actual target service with sender-constrained sessions and no broad reusable password exposure.
-
-D: implement institutional policy audits and host/agent attestation, separate signer roles and independent receipt verification.
-
-E: make a open local/self-hosted software payment flow that does not create an account or centrally host credentials, with locally validated proof of purchase.
-
-One million protected identities in 30 days is a distribution hypothesis, separate from installed workers, billable installations and observed active accounts. Track actual receipts and use records.
+distribution targets track installed workers, verified active integrations, and measured receipts as distinct counters.

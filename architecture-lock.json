@@ -40,5 +40,6 @@
     "\\bcreateJsFallbackCore\\b",
     "\\bjs-fallback\\b"
   ],
-  "enforce_cavity_confinement": true
+  "enforce_cavity_confinement": true,
+  "enforce_affirmative_language": true
 }
