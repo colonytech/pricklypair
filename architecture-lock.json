@@ -8,7 +8,8 @@
     "required_files": [
       "reverse_uno.lean",
       "jolt_spec.lean",
-      "cavity_core.lean"
+      "cavity_core.lean",
+      "mandate_merkle.lean"
     ],
     "required_theorems": [
       "capped_impl_violates_full_domain",
@@ -18,7 +19,13 @@
       "collapsing_distinguishable_states_violates_continuation",
       "list_tail_undo_not_injective",
       "overwrite_store_not_injective",
-      "decoupled_generation_breaks_confinement"
+      "decoupled_generation_breaks_confinement",
+      "single_use_consume_terminal",
+      "replay_consumed_mandate_refused",
+      "target_drift_refused",
+      "cross_task_reuse_refused",
+      "domain_merkle_deterministic",
+      "mandate_cavity_transition"
     ],
     "allowed_axioms": [
       "propext",
@@ -33,6 +40,11 @@
     "pp_daat20_seal",
     "pp_daat20_verify",
     "pp_borromean_eval",
+    "pp_mandate_create",
+    "pp_mandate_approve",
+    "pp_mandate_consume",
+    "pp_mandate_revoke",
+    "pp_domain_merkle_root",
     "pp_selftest"
   ],
   "forbidden_patterns": [

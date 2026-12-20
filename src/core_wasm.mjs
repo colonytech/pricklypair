@@ -6,6 +6,21 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_WASM_PATH = path.resolve(HERE, '..', 'wasm', 'pricklypair_core.wasm');
 
+const REQUIRED_EXPORTS = [
+  'memory',
+  'pp_jacobi_min_eigenvalue',
+  'pp_loop_holonomy',
+  'pp_daat20_seal',
+  'pp_daat20_verify',
+  'pp_borromean_eval',
+  'pp_mandate_create',
+  'pp_mandate_approve',
+  'pp_mandate_consume',
+  'pp_mandate_revoke',
+  'pp_domain_merkle_root',
+  'pp_selftest',
+];
+
 let cachedCore = null;
 
 function resolveWasmPath() {
@@ -29,6 +44,11 @@ export function loadPricklypairCoreWasm() {
   }
   const inst = new WebAssembly.Instance(mod, {});
   const ex = inst.exports;
+  for (const sym of REQUIRED_EXPORTS) {
+    if (ex[sym] === undefined) {
+      throw new Error(`pricklypair_core.wasm missing required export ${sym} (fail-closed)`);
+    }
+  }
   const mem = ex.memory;
   if (!(mem instanceof WebAssembly.Memory)) {
     throw new Error('pricklypair_core.wasm missing linear memory export');
@@ -36,6 +56,13 @@ export function loadPricklypairCoreWasm() {
   const triadMaxDim = ex.pp_triad_max_dim() >>> 0;
   const holoPtr = ex.pp_holonomy_res_ptr() >>> 0;
   const borroPtr = ex.pp_borromean_res_ptr() >>> 0;
+  const sha256MaxBytes = ex.pp_sha256_max_bytes() >>> 0;
+  const mandateCapacity = ex.pp_mandate_capacity() >>> 0;
+  const mandateIoPtr = ex.pp_mandate_io_ptr() >>> 0;
+  const merkleMaxChildren = ex.pp_merkle_max_children() >>> 0;
+  const merkleIoPtr = ex.pp_merkle_io_ptr() >>> 0;
+  const merkleChildrenPtr = ex.pp_merkle_children_ptr() >>> 0;
+
   const core = {
     backend: 'wasm',
     importCount: 0,
@@ -43,6 +70,12 @@ export function loadPricklypairCoreWasm() {
     ex,
     memory: mem,
     triadMaxDim,
+    sha256MaxBytes,
+    mandateCapacity,
+    mandateIoPtr,
+    merkleMaxChildren,
+    merkleIoPtr,
+    merkleChildrenPtr,
     matView: new Float64Array(mem.buffer, ex.pp_mat_ptr() >>> 0, 32 * 32),
     jacobiOutView: new Float64Array(mem.buffer, ex.pp_jacobi_out_ptr() >>> 0, 2),
     edgeSignsView: new Int32Array(mem.buffer, ex.pp_edge_signs_ptr() >>> 0, 16),
@@ -52,6 +85,11 @@ export function loadPricklypairCoreWasm() {
     triadAView: new Float64Array(mem.buffer, ex.pp_triad_a_ptr() >>> 0, triadMaxDim),
     triadBView: new Float64Array(mem.buffer, ex.pp_triad_b_ptr() >>> 0, triadMaxDim),
     triadCView: new Float64Array(mem.buffer, ex.pp_triad_c_ptr() >>> 0, triadMaxDim),
+    sha256InView: new Uint8Array(mem.buffer, ex.pp_sha256_in_ptr() >>> 0, sha256MaxBytes),
+    sha256OutView: new Uint8Array(mem.buffer, ex.pp_sha256_out_ptr() >>> 0, 32),
+    mandateIoView: new Uint8Array(mem.buffer, mandateIoPtr, 280),
+    merkleIoView: new Uint8Array(mem.buffer, merkleIoPtr, 104),
+    merkleChildrenView: new Uint8Array(mem.buffer, merkleChildrenPtr, merkleMaxChildren * 72),
     readHolonomyResult() {
       const dv = new DataView(mem.buffer, holoPtr, 56);
       return {
@@ -80,7 +118,7 @@ export function loadPricklypairCoreWasm() {
     },
     selftest() {
       const ptr = ex.pp_selftest() >>> 0;
-      const dv = new DataView(mem.buffer, ptr, 32);
+      const dv = new DataView(mem.buffer, ptr, 48);
       return {
         status: dv.getUint32(0, true) === 1 ? 'pass' : 'fail',
         holonomy_errors: dv.getUint32(4, true),
@@ -89,6 +127,9 @@ export function loadPricklypairCoreWasm() {
         daat_tamper_refused: `${dv.getUint32(16, true)}/${dv.getUint32(20, true)}`,
         selftest_hash: '0x' + (dv.getUint32(24, true) >>> 0).toString(16).padStart(8, '0'),
         resident_slab_bytes: dv.getUint32(28, true),
+        mandate_errors: dv.getUint32(32, true),
+        merkle_errors: dv.getUint32(36, true),
+        merkle_tamper_refused: `${dv.getUint32(40, true)}/${dv.getUint32(44, true)}`,
       };
     },
   };

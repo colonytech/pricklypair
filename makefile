@@ -9,13 +9,13 @@ all: native wasm
 
 native: bin/pricklypair_core
 
-bin/pricklypair_core: src/pricklypair_core.c
+bin/pricklypair_core: src/pricklypair_core.c src/pricklypair_core.h
 	@mkdir -p bin
 	$(CC) $(CFLAGS) -DPRICKLYPAIR_NATIVE_MAIN src/pricklypair_core.c -o bin/pricklypair_core.tmp && mv -f bin/pricklypair_core.tmp bin/pricklypair_core
 
 wasm: wasm/pricklypair_core.wasm
 
-wasm/pricklypair_core.wasm: src/pricklypair_core.c
+wasm/pricklypair_core.wasm: src/pricklypair_core.c src/pricklypair_core.h
 	@mkdir -p wasm
 	$(WASM_CC) $(WFLAGS) -Wl,--no-entry -Wl,--export-dynamic -Wl,--gc-sections src/pricklypair_core.c -o wasm/pricklypair_core.wasm.tmp && mv -f wasm/pricklypair_core.wasm.tmp wasm/pricklypair_core.wasm
 	@chmod 644 wasm/pricklypair_core.wasm

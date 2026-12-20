@@ -23,10 +23,11 @@ each tenant registers arbitrarily many separately scoped key groups. nested poli
 
 ## freestanding c11 and zero-import wasm core
 
-`src/pricklypair_core.c` compiles cleanly to both native c11 (`bin/pricklypair_core`) and freestanding `wasm32-simd128` (`wasm/pricklypair_core.wasm`, `10,940` bytes, `0` external imports) with bit-exact `-O0 == -O3 == wasm32-simd128` parity.
+`src/pricklypair_core.h` and `src/pricklypair_core.c` compile cleanly to both native c11 (`bin/pricklypair_core`) and freestanding `wasm32-simd128` (`wasm/pricklypair_core.wasm`, `35,818` bytes, `0` external imports) with bit-exact `-O0 == -O3 == wasm32-simd128` parity.
 
-- **exported native primitives:** `pp_jacobi_min_eigenvalue`, `pp_loop_holonomy`, `pp_daat20_seal`, `pp_daat20_verify`, `pp_borromean_eval`, and `pp_selftest`.
-- **verified selftest receipt:** `holonomy_errors=0`, `borromean_errors=0`, `daat_errors=0`, `daat_tamper_refused=160/160`, `resident_slab_bytes=33172`, `selftest_hash=0x0080e91c`.
+- **exported native primitives:** `pp_jacobi_min_eigenvalue`, `pp_loop_holonomy`, `pp_daat20_seal`, `pp_daat20_verify`, `pp_borromean_eval`, `pp_mandate_create`, `pp_mandate_approve`, `pp_mandate_consume`, `pp_mandate_revoke`, `pp_domain_merkle_root`, and `pp_selftest`.
+- **task-scoped cryptographic mandates and domain merkle roots:** o(1) single-use mandate state transitions (`pending -> approved -> consumed | rejected | revoked`) bind exact `goal_chain_hash`, `target_root_hash`, `proposal_binding_hash`, and `state_base_rev` inside a fixed pass-h cavity while canonical `domain_merkle` subtree root composition enforces permutation-invariant sha-256 attestation over minimal target subtrees.
+- **verified selftest receipt:** `holonomy_errors=0`, `borromean_errors=0`, `daat_errors=0`, `daat_tamper_refused=160/160`, `mandate_errors=0`, `merkle_errors=0`, `merkle_tamper_refused=256/256`, `resident_slab_bytes=146300`, `selftest_hash=0x0c820ac3`.
 
 ## self-hosted checkpoint socket and agent delegation
 
@@ -45,7 +46,10 @@ the distribution page is [colony.technology/pricklypair](https://colony.technolo
 - [`docs/THREAT-MODEL.md`](docs/THREAT-MODEL.md): assumptions and negative-control gates
 - [`docs/MARKET.md`](docs/MARKET.md): first-party competitor pricing and distribution model
 - [`docs/GO-TO-MARKET.md`](docs/GO-TO-MARKET.md): buyers, single-plan distribution, and operational milestones
+- [proofs/lean/mandate_merkle.lean](proofs/lean/mandate_merkle.lean): lean `4.35.0` formal proofs for single-use task-scoped mandates, canonical `domain_merkle` permutation invariance, and pass-h cavity confinement
+- [src/pricklypair_core.h](src/pricklypair_core.h): freestanding iso c11 abi header and static layout contracts
 - [src/pricklypair_core.c](src/pricklypair_core.c): freestanding c11 and zero-import wasm32 verification core
+- [src/mandate_merkle.mjs](src/mandate_merkle.mjs): zero-dependency esm wrappers for single-use task-scoped mandates and canonical `domain_merkle` subtree composition
 - [src/vault.mjs](src/vault.mjs): encrypted local aes-256-gcm vault, x25519 sealed export, and 3-arity `da'at-20` borromean quorum binding
 - [src/agent.mjs](src/agent.mjs): operation-bound conditional agent grants with replay and usage enforcement
 - [src/delegation.mjs](src/delegation.mjs): client-initiated agent grant request, scoped protocol, and signed `z/2z` loop-holonomy `w_1` verification
@@ -58,6 +62,7 @@ the distribution page is [colony.technology/pricklypair](https://colony.technolo
 - [`research/MIRROR-SEAM-001.md`](research/MIRROR-SEAM-001.md): finite model receipts and research lineage
 - [test/agent-delegation.test.mjs](test/agent-delegation.test.mjs): physical-checkpoint-to-agent-signature http journey
 - [test/daat-mobius.test.mjs](test/daat-mobius.test.mjs): signed `z/2z` mobius loop-holonomy `w_1` parity and `160/160` single-bit 3-arity `da'at-20` borromean quorum tests
+- [test/mandate-merkle.test.mjs](test/mandate-merkle.test.mjs): deterministic single-use mandate lifecycle, replay, target-drift, cross-task, and `256/256` `domain_merkle` tamper refusal tests
 - [test/browser-journey.mjs](test/browser-journey.mjs): chromium browser webauthn journey with virtual fido authenticator
 - [`CURRENT.md`](CURRENT.md): verified release state and active engineering cursor
 
@@ -75,7 +80,7 @@ swift examples/physical_root_gate.swift
 node test/browser-journey.mjs
 ```
 
-- `make test`: builds `bin/pricklypair_core` and `wasm/pricklypair_core.wasm`, verifies `-O0 == -O3 == wasm32-simd128` bit-exact selftest parity (`0x0080e91c`), and runs the full node test suite.
+- `make test`: builds `bin/pricklypair_core` and `wasm/pricklypair_core.wasm`, verifies `-O0 == -O3 == wasm32-simd128` bit-exact selftest parity (`0x0c820ac3`), and runs the full node test suite.
 - `python3 examples/authority_fabric.py`: verifies `4` separate key groups, `2` individual authorizations, `1` atomic two-key authorization, `6` negative-control rejection cases, distinct-actor quorum enforcement, and `2,728` exact mirror-index involution checks.
 - `swift examples/public_sync_socket.swift`: transmits an identical `467`-byte public coordinate to multiple clients, verifies zero bearer privilege in the coordinate alone, accepts fresh operation-bound ed25519 device signatures, and rejects `11` invalid requests (`cc08c82d5fe9af2968497c4f4914324507bdec9d90b22effc8b2cf7091ff3bb4`).
 - `python3 research/dual_access_lattice.py` and `python3 research/quantum_access_compiler.py`: verify mirror involution, minimal hitting-set duality, and minimal no-cloning sector compilation across all `189` nonconstant monotone policies on `1` to `4` devices.
