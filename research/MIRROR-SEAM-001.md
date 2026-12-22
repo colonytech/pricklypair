@@ -1,10 +1,10 @@
 # MIRROR-SEAM-001 | recovered math model and composition
 
-Earlier Chat research notes described a 2-of-3 finite-group Schnorr model and 450 accepted demonstration signatures. The standalone executable and output are not present in this repository; the historical counts are UNVERIFIED here and must not be treated as acceptance proof. The repository instead includes reproducible independently executed reference models.
+The reproducible evidence for this model comes from the local policy fixture below. Earlier notes describe a 2-of-3 finite-group Schnorr model and 450 demonstration signatures. Those counts remain unverified. Reproducing them requires the original executable and output.
 
 ### Existing research
 
-Winding involution M^2=I, reciprocal chart W(M(z))=1/W(z), and Hilbert ring orientation reversal are formally proved in the published Winding and Mirrored paper. The Unifier proves exact quotient factorization for declared observations. The RH proof is a mathematical source, not a source of private signing randomness.
+Winding involution M^2=I, reciprocal chart W(M(z))=1/W(z), and Hilbert ring orientation reversal are formally proved in the published Winding and Mirrored paper. The Unifier proves exact quotient factorization for declared observations. The RH proof supplies mathematical context. Private signing randomness comes from the signer.
 
 ### Newly implemented here
 
@@ -14,4 +14,4 @@ An extensible registry with four distinct keys, two successful individual fixtur
 
 The operation is allowed iff source and decoded effect agree under a complete observation model, permission graph is satisfied with validated principals, independent signer quorum is met, replay is rejected, chart witness agrees and the cryptographic partial signatures agree on the canonical message. No single central service is entitled to override a signer. Unknown effects and unsupported protocols fail closed.
 
-Status: algebraic candidate and runnable policy fixture; no production crypto or claimed replacement of an audited physical airgap.
+The fixture checks the algebra and policy decisions. Production signing and physical isolation each require their own implementation and audit.

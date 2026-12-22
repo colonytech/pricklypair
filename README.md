@@ -2,7 +2,7 @@
 
 Install pricklypair on your own machine. Approve an operation with a checkpoint and use [zkqx](https://git.colony.technology/zkqx) to confirm delivery of its receipt digest to a second device. The worker can restart between those two events. The original approval stands.
 
-[Self-host with Node 24 or Docker Compose](https://git.colony.technology/pricklypair/src/tag/v0.3.0/docs/self-host.md) · [Release](https://github.com/colonytech/pricklypair/releases/tag/v0.3.0)
+[Self-host with Node 24 or Docker Compose](https://git.colony.technology/pricklypair/src/tag/v0.3.0/docs/self-host.md) · [Release](https://git.colony.technology/pricklypair/releases/tag/v0.3.0)
 
 ```sh
 npm install -g pricklypair@0.3.0
