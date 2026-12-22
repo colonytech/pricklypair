@@ -1,11 +1,11 @@
 #!/bin/sh
-# pricklypair 0.2.1 / self-hosted installer
+# pricklypair 0.3.0 / self-hosted installer
 # Works without root. All application state stays under the operator account.
 set -eu
 umask 077
-VERSION='0.2.1'
-PACKAGE_SHA256='e33f19f00d7f50dc99b085797f9c7cf7b39b258973a687912a94c773a4b8e864'
-BASE_URL="${PRICKLYPAIR_DOWNLOAD_BASE:-https://colony.technology/pricklypair}"
+VERSION='0.3.0'
+PACKAGE_SHA256='86668de520c73413ab2fbe8189c147531b82976274d02ce493655da33155dc7e'
+BASE_URL="${PRICKLYPAIR_DOWNLOAD_BASE:-https://github.com/colonytech/pricklypair/releases/download/v0.3.0}"
 PREFIX="${PRICKLYPAIR_PREFIX:-${HOME:?}/.local/share/pricklypair}"
 BIN="${PRICKLYPAIR_BIN:-${HOME:?}/.local/bin}"
 
@@ -32,7 +32,7 @@ NODE=''
 NPM=''
 if command -v node >/dev/null 2>&1; then
   major=$(node -p 'Number(process.versions.node.split(".")[0])' 2>/dev/null || printf 0)
-  if [ "$major" -ge 22 ] && command -v npm >/dev/null 2>&1; then
+  if [ "$major" -ge 24 ] && command -v npm >/dev/null 2>&1; then
     NODE=$(command -v node)
     NPM=$(command -v npm)
   fi
@@ -42,12 +42,12 @@ if [ -z "$NODE" ]; then
   case "$(uname -s)" in
     Darwin) os=darwin ;;
     Linux) os=linux ;;
-    *) fail 'Automatic Node installation supports macOS and Linux; install Node >=22 manually.' ;;
+    *) fail 'Automatic Node installation supports macOS and Linux; install Node 24 manually.' ;;
   esac
   case "$(uname -m)" in
     arm64|aarch64) arch=arm64 ;;
     x86_64|amd64) arch=x64 ;;
-    *) fail 'Unsupported CPU architecture; install Node >=22 manually.' ;;
+    *) fail 'Unsupported CPU architecture; install Node 24 manually.' ;;
   esac
   NODE_VERSION=v26.13.0
   NODE_NAME="node-${NODE_VERSION}-${os}-${arch}.tar.xz"
@@ -62,12 +62,13 @@ if [ -z "$NODE" ]; then
   NODE="$PREFIX/toolchain/bin/node"
   NPM="$PREFIX/toolchain/lib/node_modules/npm/bin/npm-cli.js"
   [ -d "$PREFIX/toolchain" ] || mv "$STAGE/toolchain" "$PREFIX/toolchain"
+  export PATH="$PREFIX/toolchain/bin:$PATH"
   NODE="$PREFIX/toolchain/bin/node"
 fi
 
 printf 'Downloading pricklypair %s.\n' "$VERSION"
 PACKAGE="pricklypair-${VERSION}.tgz"
-fetch "$BASE_URL/releases/$PACKAGE" "$STAGE/$PACKAGE"
+fetch "$BASE_URL/$PACKAGE" "$STAGE/$PACKAGE"
 verify_sha256 "$STAGE/$PACKAGE" "$PACKAGE_SHA256"
 mkdir "$STAGE/app"
 tar -xzf "$STAGE/$PACKAGE" -C "$STAGE/app" --strip-components=1
@@ -93,7 +94,18 @@ if ! mv "$STAGE/app" "$PREFIX/runtime"; then
   [ -d "$STAGE/previous-runtime" ] && mv "$STAGE/previous-runtime" "$PREFIX/runtime"
   fail 'failed to install runtime'
 fi
-ln -sfn "$PREFIX/runtime/bin/pricklypair.js" "$BIN/pricklypair"
+if [ "$NODE" = "$PREFIX/toolchain/bin/node" ]; then
+  cat > "$PREFIX/runtime/pricklypair" <<'SH'
+#!/bin/sh
+tool=$(readlink "$0" || printf '%s' "$0")
+dir=$(dirname "$tool")
+exec "$dir/../toolchain/bin/node" "$dir/bin/pricklypair.js" "$@"
+SH
+  chmod 755 "$PREFIX/runtime/pricklypair"
+  ln -sfn "$PREFIX/runtime/pricklypair" "$BIN/pricklypair"
+else
+  ln -sfn "$PREFIX/runtime/bin/pricklypair.js" "$BIN/pricklypair"
+fi
 printf '\npricklypair installed.\n\n'
 printf '  %s\n\n' "$BIN/pricklypair"
 printf 'NEXT:\n'

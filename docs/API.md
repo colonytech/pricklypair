@@ -1,3 +1,5 @@
+The [self-hosted worker](self-host.md) serves the current /api routes. The /v1 specification below describes the wider protocol design.
+
 # pricklypair | universal api v0 specification
 
 - **transport:** https for public requests and mutually authenticated channels between independent signers using versioned canonical bytes, idempotency keys, tenant-scoped identity, signer-group epochs, and strict payload size limits.

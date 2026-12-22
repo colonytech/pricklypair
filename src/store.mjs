@@ -84,7 +84,7 @@ export function world(db) {
 export function initWorld(db, name = 'my pricklypair', origin = 'http://localhost:8787') {
   const prior = db.prepare('SELECT * FROM worlds LIMIT 1').get();
   if (prior) throw new Error('Already initialized. Existing world: ' + prior.id);
-  validateOrigin(origin);
+  origin = validateOrigin(origin).origin;
   const row = { id: random(16), name, origin,
     policy: JSON.stringify({ at_least: { k: 1, of: 'active' } }), created: now() };
   db.prepare('INSERT INTO worlds VALUES (:id,:name,:origin,:policy,:created)').run(row);

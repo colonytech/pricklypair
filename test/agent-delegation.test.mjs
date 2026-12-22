@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { once } from 'node:events';
 import { promisify } from 'node:util';
 import { execFile } from 'node:child_process';
-import { openStore, initWorld, invite, unb64, b64, world, now } from '../src/store.mjs';
+import { digest, canonical, openStore, initWorld, invite, unb64, b64, world, now } from '../src/store.mjs';
 import { createWorker } from '../src/server.mjs';
 import { createDelegationRequest, readAgentKey, signAgent, revokeGrant,
          activationPayload, actPayload } from '../src/agent.mjs';
@@ -74,6 +74,11 @@ test('physical checkpoint authorizes autonomous scoped agent with fresh signed r
     assert.equal(unapproved.status,403);
     checks.cannot_activate_before_checkpoint=true;
     const sessionRow=db.prepare('SELECT * FROM sessions WHERE id=?').get(sid);
+    const recipient = join(temp,'separate-recipient');
+    const cli = async (home,...args) => (await exec(process.execPath,['bin/pricklypair.js','zkqx',...args],
+      {cwd:new URL('../',import.meta.url).pathname, env:{...env,PRICKLYPAIR_HOME:home}})).stdout.trim();
+    const key = await cli(recipient,'prepare');
+    await assert.rejects(cli(temp,'send',sid,'--to',key),/authorized receipt/);
     const factorProof=await call('/api/sessions/'+sid+'/dice-complete',{
       checkpoint_id:factor,signature:b64(await signAsync(unb64(sessionRow.challenge),secret))
     });
@@ -114,6 +119,59 @@ test('physical checkpoint authorizes autonomous scoped agent with fresh signed r
     const use1=await act(action,'first-request-'+'A'.repeat(24));
     assert.equal(use1.status,200,JSON.stringify(use1.result));
     assert.equal(use1.result.receipt.usage,1);
+    // Carry a committed decision to a second process without invoking the agent again.
+    const send = async (peer) => JSON.parse(await cli(temp,'send','--grant',grant,'--request',
+      use1.result.receipt.request_id,'--to',peer));
+    await assert.rejects(send(await cli(temp,'prepare')),/separate recipient/);
+    const delivery = await send(key);
+    assert.equal(delivery.status,'unconfirmed');
+    const api='/api/zkqx/'+delivery.id;
+    const frame=await call(api);
+    assert.deepEqual(Object.keys(frame.result),['wire']);
+    assert.equal(unb64(frame.result.wire).length,48);
+    assert.equal((await call(api,{proof:b64(Buffer.alloc(96))})).status,403);
+    await assert.rejects(send(key),/already used/);
+    await assert.rejects(cli(temp,'receive',delivery.pickup),/setup/);
+    const status = async (d) => JSON.parse(await cli(temp,'status',d.id));
+    assert.equal((await status(delivery)).status,'unconfirmed');
+    const outcomes = await Promise.allSettled([0,1].map(() =>
+      cli(recipient,'receive',delivery.pickup,'--expect',delivery.receipt_sha256)));
+    const success = outcomes.find(result=>result.status==='fulfilled');
+    assert.ok(success);
+    const received=JSON.parse(success.value);
+    assert.equal(received.receipt_sha256,digest(canonical(use1.result.receipt)));
+    assert.equal(received.status,'confirmed');
+    assert.equal((await status(delivery)).status,'confirmed');
+    assert.equal((await call(api)).status,410);
+    assert.deepEqual(JSON.parse(await cli(recipient,'receive',delivery.pickup)),received);
+    await assert.rejects(cli(temp,'cancel',delivery.id),/closed/);
+    // A lost HTTP response must allow the same saved proof to be sent again.
+    const lost = await send(await cli(recipient,'prepare'));
+    function dropResponse(req,res) {
+      if (req.method==='POST' && req.url==='/api/zkqx/'+lost.id) {
+        server.off('request',dropResponse);
+        res.end=()=>res.destroy();
+      }
+    }
+    server.prependListener('request',dropResponse);
+    await assert.rejects(cli(recipient,'receive',lost.pickup),/Acknowledgement unconfirmed/);
+    const firstConfirmation = await status(lost);
+    assert.equal(firstConfirmation.status,'confirmed');
+    assert.equal(JSON.parse(await cli(recipient,'receive',lost.pickup)).receipt_sha256,lost.receipt_sha256);
+    assert.deepEqual(await status(lost),firstConfirmation);
+    const other=await send(await cli(recipient,'prepare'));
+    await assert.rejects(cli(recipient,'receive',other.pickup,'--expect','0'.repeat(64)),/mismatch/);
+    assert.equal((await status(other)).status,'unconfirmed');
+    const cancelled=JSON.parse(await cli(temp,'cancel',other.id));
+    assert.equal(cancelled.status,'cancelled');
+    assert.equal((await call('/api/zkqx/'+other.id)).status,410);
+    const expired=await send(await cli(recipient,'prepare'));
+    db.prepare('UPDATE zkqx_out SET expires=? WHERE id=?').run(now()-1,expired.id);
+    assert.equal((await status(expired)).status,'expired');
+    assert.equal((await call('/api/zkqx/'+expired.id)).status,410);
+    assert.equal(db.prepare('SELECT count(*) AS n FROM zkqx_out WHERE pending IS NOT NULL OR wire IS NOT NULL').get().n,0);
+    assert.equal(db.prepare('SELECT uses FROM grants WHERE id=?').get(grant).uses,1);
+    checks.zkqx_receipt_independent_of_grant_usage=true;
     const replay=await act(action,'first-request-'+'A'.repeat(24));
     assert.equal(replay.status,403);
     checks.signed_request_cannot_replay=true;

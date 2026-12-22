@@ -7,7 +7,7 @@ import {once} from 'node:events';
 import assert from 'node:assert/strict';
 import {openStore,initWorld,invite} from '../src/store.mjs';
 import {createWorker} from '../src/server.mjs';
-const pw=process.env.PRICKLYPAIR_PLAYWRIGHT_MODULE;const {chromium}=await import(pw?'file://'+pw:'playwright');
+import { launchBrowser } from './browser-runtime.mjs';
 const folder=mkdtempSync(join(tmpdir(),'pricklypair-dice-browser-'));
 const db=openStore(folder);
 initWorld(db,'dice browser test');
@@ -17,10 +17,7 @@ const origin='http://localhost:'+server.address().port;
 db.prepare('UPDATE worlds SET origin=?').run(origin);
 let browser;
 try {
- browser=await chromium.launch({
-  executablePath:'/Applications/Brave Browser.app/Contents/MacOS/Brave Browser',
-  headless:true
- });
+ browser=await launchBrowser();
  const page=await browser.newPage();
  const errors=[];
  page.on('pageerror',e=>errors.push('pageerror: '+e.message));
@@ -41,7 +38,7 @@ try {
  assert(factor);
  assert.equal(factor.kind,'dice');
  assert.equal(factor.status,'pending');
- console.log(JSON.stringify({status:'PASS',journey:'dice enrollment via Brave UI',
+ console.log(JSON.stringify({status:'PASS',journey:'dice enrollment via browser UI',
   short_44_rolls_validation:true,missing_6_shown:true,
   one_use_claimed:true,client_signing:true,private_sequence_exported:false,
   checkpoint_kind:factor.kind,errors},null,2));

@@ -1,6 +1,16 @@
 # pricklypair
 
-`npx pricklypair`
+Install pricklypair on your own machine. Approve an operation with a checkpoint and use [zkqx](https://git.colony.technology/zkqx) to confirm delivery of its receipt digest to a second device. The worker can restart between those two events. The original approval stands.
+
+[Self-host with Node 24 or Docker Compose](https://git.colony.technology/pricklypair/src/tag/v0.3.0/docs/self-host.md) · [Release](https://github.com/colonytech/pricklypair/releases/tag/v0.3.0)
+
+```sh
+npm install -g pricklypair@0.3.0
+pricklypair init
+pricklypair worker
+```
+
+In another terminal run `pricklypair invite`. For a phone or a second machine, configure your HTTPS origin before enrollment. The zkqx/1 bound receipt path is experimental. Use synthetic decisions.
 
 - **source:** `https://git.colony.technology/pricklypair`
 - **naming invariant:** spell the product `pricklypair` in lowercase across all source, api surfaces, documentation, and published copy.
@@ -31,9 +41,14 @@ each tenant registers arbitrarily many separately scoped key groups. nested poli
 
 ## self-hosted checkpoint socket and agent delegation
 
-the distribution page is [colony.technology/pricklypair](https://colony.technology/pricklypair/). an operator runs the self-hosted worker locally and issues a single temporary link to enroll a fido key, phone passkey, or dice-derived checkpoint. the same cli initiates a physically approved agent delegation and accepts fresh ed25519-signed actions scoped by operation, audience, resource, declared environment, time window, amount, usage count, and revocation. every deployment runs locally and self-hosted with zero centralized key storage.
+an operator runs the self-hosted worker locally and issues a single temporary link to enroll a fido key, phone passkey, or dice-derived checkpoint. the same cli initiates a physically approved agent delegation and accepts fresh ed25519-signed actions scoped by operation, audience, resource, declared environment, time window, amount, usage count, and revocation. every deployment runs locally and self-hosted with zero centralized key storage.
 
 ## repository layout
+
+- [docs/self-host.md](docs/self-host.md) · Node, Compose, HTTPS, enrollment and zkqx recovery
+- [src/delivery.mjs](src/delivery.mjs) · receipt exchange journal and CLI
+- [src/zkqx.mjs](src/zkqx.mjs) · bound codec with the pinned [qbit framing sources](vendor/zkqx/NOTICE)
+- [proofs/lean/delivery.lean](proofs/lean/delivery.lean) · confirmation, expiry and authority state model
 
 - [`docs/primitive.md`](docs/primitive.md): mirrored semantic seam and cryptographic separation
 - [`docs/PUBLIC-STATE.md`](docs/PUBLIC-STATE.md): copyable public world coordinates, fresh physical witnesses, and remote verifier sockets
@@ -68,6 +83,8 @@ the distribution page is [colony.technology/pricklypair](https://colony.technolo
 
 ## reproducible verification commands
 
+Install dependencies with `npm ci`. The browser journeys use Playwright and Chromium. You can supply `PRICKLYPAIR_PLAYWRIGHT_MODULE` and `PRICKLYPAIR_BROWSER` for an existing installation.
+
 ```sh
 make test
 npm test
@@ -78,6 +95,9 @@ python3 research/qss_2of3_f5.py
 swift examples/public_sync_socket.swift
 swift examples/physical_root_gate.swift
 node test/browser-journey.mjs
+node test/browser-dice-journey.mjs
+# With the zkqx reference checkout, Python, a C compiler and libsodium
+make zkqx-interop ZKQX_ROOT=../zkqx
 ```
 
 - `make test`: builds `bin/pricklypair_core` and `wasm/pricklypair_core.wasm`, verifies `-O0 == -O3 == wasm32-simd128` bit-exact selftest parity (`0x0c820ac3`), and runs the full node test suite.

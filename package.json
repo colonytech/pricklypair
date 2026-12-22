@@ -1,7 +1,7 @@
 {
   "name": "pricklypair",
-  "version": "0.2.1",
-  "description": "FIDO, passkey and dice checkpoints; operation approvals; agent grants",
+  "version": "0.3.0",
+  "description": "Self-hosted checkpoint approvals, scoped agent grants and zkqx receipt delivery",
   "scripts": {
     "test": "node --test test/*.test.mjs",
     "build": "node scripts/build.mjs",
@@ -9,17 +9,18 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://git.colony.technology/pricklypair.git"
+    "url": "git+https://github.com/colonytech/pricklypair.git"
   },
   "author": "",
   "license": "UNLICENSED",
   "type": "module",
-  "homepage": "https://colony.technology/pricklypair",
+  "homepage": "https://git.colony.technology/pricklypair",
   "dependencies": {
     "@noble/ed25519": "3.2.0",
     "@noble/hashes": "2.4.0",
     "@simplewebauthn/browser": "14.0.0",
     "@simplewebauthn/server": "14.1.0",
+    "libsodium-wrappers-sumo": "0.9.0",
     "qrcode-terminal": "0.12.0"
   },
   "devDependencies": {
@@ -29,16 +30,19 @@
     "pricklypair": "./bin/pricklypair.js"
   },
   "engines": {
-    "node": ">=22.0.0"
+    "node": ">=22.13.0"
   },
   "files": [
-    "bin",
+    "bin/pricklypair.js",
     "src",
     "wasm",
     "web/index.html",
     "web/style.css",
     "web/app.js",
     "README.md",
-    "npm-shrinkwrap.json"
+    "npm-shrinkwrap.json",
+    "docs/self-host.md",
+    "assets/mark.svg",
+    "vendor/zkqx"
   ]
 }

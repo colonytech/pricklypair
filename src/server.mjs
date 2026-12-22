@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { initDelivery, latestDelivery, readFrame, acknowledge, expire } from './delivery.mjs';
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -60,7 +61,10 @@ function accessSession(db, id) {
     effect: JSON.parse(s.effect), effect_sha256: s.effect_hash, audience: s.audience,
     expires: s.expires, policy: JSON.parse(s.policy),
     checkpoints: activeFactors(db, w).filter(x => JSON.parse(s.eligible).includes(x.id)).map(publicFactor), proofs,
-    world: w.id, receipt: s.receipt ? JSON.parse(s.receipt) : null
+    world: w.id,
+    receipt_sha256: s.receipt ? digest(s.receipt) : null,
+    delivery: s.receipt ? latestDelivery(db,id) : null,
+    receipt: s.receipt ? JSON.parse(s.receipt) : null
   };
 }
 function challengeRow(db, invite, kind) {
@@ -113,7 +117,13 @@ async function api(db, req, url, res) {
     return reply(res, 200, { status: 'ok', name: 'pricklypair',
       scope: 'self-hosted worker', world: w.id, origin: w.origin,
       online_signer: false, webauthn_enrollment: true, agent_delegation: true,
-      borromean_quorum: true });
+      borromean_quorum: true, zkqx: 'zkqx/1/bound' });
+  const transfer = /^\/api\/zkqx\/([A-Za-z0-9_-]{32})$/.exec(pathname);
+  if (transfer) {
+    if (req.method === 'GET') return reply(res,200,readFrame(db,transfer[1]));
+    if (req.method === 'POST') return reply(res,200,await acknowledge(db,transfer[1],await bodyJson(req)));
+    throw httpError(405, 'Use GET or POST');
+  }
   if (pathname === '/api/agent/activate' && req.method === 'POST') {
     const input = await bodyJson(req);
     try { return reply(res, 200, activateAgent(db, input.session_id, input.signature)); }
@@ -311,6 +321,7 @@ function asset(res, filename, contentType) {
 }
 export function createWorker({ db = openStore(), host = '127.0.0.1', port = 8787 } = {}) {
   ensureAgentTables(db);
+  initDelivery(db);
   const server = http.createServer(async (req, res) => {
     try {
       const w = world(db), expected = validateOrigin(w.origin);
@@ -322,6 +333,8 @@ export function createWorker({ db = openStore(), host = '127.0.0.1', port = 8787
       const path = url.pathname;
       if (path.startsWith('/api/')) return await api(db, req, url, res);
       if (req.method !== 'GET' && req.method !== 'HEAD') throw httpError(405, 'Method not allowed');
+      if (path === '/mark.svg' || path === '/favicon.ico')
+        return asset(res, '../assets/mark.svg', 'image/svg+xml');
       if (path === '/app.js') return asset(res, 'app.js', 'application/javascript; charset=utf-8');
       if (path === '/style.css') return asset(res, 'style.css', 'text/css; charset=utf-8');
       if (path === '/' || /^\/i\/[A-Za-z0-9_-]{43}$/.test(path) ||
@@ -333,6 +346,10 @@ export function createWorker({ db = openStore(), host = '127.0.0.1', port = 8787
       reply(res, status, { error: String(e.message || e) });
     }
   });
+  const reap = setInterval(() => {
+    try { expire(db); } catch (err) { console.error('Delivery journal cleanup:',err.code); }
+  },60000).unref();
+  server.once('close', () => clearInterval(reap));
   server.listen(port, host);
   return server;
 }

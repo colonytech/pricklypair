@@ -1,0 +1,64 @@
+name: Self-host pricklypair
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/self-host.yml
+      - Dockerfile
+      - .dockerignore
+      - compose.yaml
+      - deploy/**
+      - package.json
+      - npm-shrinkwrap.json
+      - bin/**
+      - src/**
+      - web/**
+      - wasm/**
+      - vendor/zkqx/**
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/self-host.yml
+      - Dockerfile
+      - .dockerignore
+      - compose.yaml
+      - deploy/**
+      - package.json
+      - npm-shrinkwrap.json
+      - bin/**
+      - src/**
+      - web/**
+      - wasm/**
+      - vendor/zkqx/**
+permissions:
+  contents: read
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Start a private worker and verify the installed CLI
+        run: |
+          set -euo pipefail
+          docker compose up --build -d --wait --wait-timeout 90
+          test "$(docker compose port worker 8787)" = "127.0.0.1:8787"
+          test "$(docker compose exec -T worker id -u)" != 0
+          docker compose exec -T worker pricklypair checkpoints
+          docker compose exec -T worker pricklypair invite --kind fido >/dev/null
+          curl -4fsS http://localhost:8787/app.js -o /dev/null
+          world() {
+            curl -4fsS http://localhost:8787/api/health |
+              jq -er 'select(.status == "ok" and .origin == "http://localhost:8787") | .world | select(length > 0)'
+          }
+          before="$(world)"
+          docker compose down
+          docker compose up -d --wait --wait-timeout 90
+          test "$(world)" = "$before"
+          docker compose exec -T worker pricklypair policy get | jq -e '.at_least.k == 1'
+      - name: Remove the isolated test volume
+        if: always()
+        run: docker compose down --volumes

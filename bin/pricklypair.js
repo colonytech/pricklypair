@@ -29,19 +29,29 @@ const help = `pricklypair · self-hosted physical checkpoint socket
 One-time setup:
   pricklypair init [--name "home"] [--origin http://localhost:8787]
   pricklypair worker [--port 8787] [--host localhost]
-  pricklypair demo    # temporary HTTPS tunnel + FIDO invitation
+  pricklypair demo    # optional temporary tunnel
+  pricklypair --version
+
+Confirm delivery of a committed receipt digest (experimental zkqx/1 bound):
+  pricklypair zkqx prepare                         # recipient, fresh for each exchange
+  pricklypair zkqx send SESSION_ID --to SETUP [--ttl 900]
+  pricklypair zkqx send --grant GRANT_ID --request REQUEST_ID --to SETUP
+  pricklypair zkqx receive 'PICKUP_URL' [--expect RECEIPT_SHA256]
+  pricklypair zkqx status DELIVERY_ID
+  pricklypair zkqx cancel DELIVERY_ID
+  Authenticate the setup and complete pickup link through a trusted channel.
 
 Invite physical checkpoints:
-  pricklypair invite    # one link, choose FIDO / iPhone / dice
+  pricklypair invite [--json]    # one link, choose FIDO / iPhone / dice
   pricklypair invite --kind fido --label "security key"
   pricklypair invite --kind passkey --label "iphone"
   pricklypair invite --kind dice --label "recovery dice"
-  pricklypair checkpoints
+  pricklypair checkpoints [--json]
   pricklypair approve CHECKPOINT_ID
   pricklypair revoke CHECKPOINT_ID
 
 Authorize an operation:
-  pricklypair request --effect '{"operation":"login","target":"remote-device"}'
+  pricklypair request --effect '{"operation":"login","target":"remote-device"}' [--json]
   pricklypair sessions
   pricklypair policy get
   pricklypair policy set ./policy.json
@@ -82,10 +92,8 @@ The recipient registers locally; the operator activates the checkpoint using
 pricklypair approve. All keys and policies live on your own worker.
 No hosted user account or signup required.
 
-For a public site installation, use:
-  curl -fsSL https://colony.technology/pricklypair/install.sh | sh
-
-Only run an installer after inspecting it and confirming its release digest.
+Install with Node 24 and npm install -g pricklypair@0.3.0
+Self-hosting guide: https://git.colony.technology/pricklypair/src/branch/main/docs/self-host.md
 `;
 async function remoteJson(origin, path, payload = null) {
   const url = validateOrigin(origin).origin + path;
@@ -136,17 +144,25 @@ function argPos(args,index,name) { if(!args[index])throw Error('Missing '+name);
 async function main() {
   const [command = 'help', ...rest] = process.argv.slice(2);
   if (['help','--help','-h'].includes(command)) return console.log(help);
+  if (command === '--version' || command === '-v')
+    return console.log(JSON.parse(readFileSync(new URL('../package.json',import.meta.url))).version);
   const { flags, positional } = args(rest);
   const db = openStore();
-  if (command === 'init') {
+  if (command === 'zkqx') {
+    const { deliveryCommand } = await import('../src/delivery.mjs');
+    try {
+      const result = await deliveryCommand(db, positional, flags);
+      console.log(typeof result === 'string' ? result : JSON.stringify(result,null,2));
+    } finally { db.close(); }
+  } else if (command === 'init') {
     const w = initWorld(db, String(flags.name || 'my pricklypair'), String(flags.origin || 'http://localhost:8787'));
     console.log(`World initialized: ${w.id}\nOrigin: ${w.origin}\nNext: pricklypair worker\nThen: pricklypair invite --kind fido --label "my key"`);
   } else if (command === 'config') {
     const [field, value] = positional;
     if (field !== 'origin' || !value) throw Error('Usage: pricklypair config origin https://your-domain');
-    validateOrigin(value);
-    db.prepare('UPDATE worlds SET origin=? WHERE id=?').run(value, world(db).id);
-    console.log('Origin set: ' + value);
+    const normalized = validateOrigin(value).origin;
+    db.prepare('UPDATE worlds SET origin=? WHERE id=?').run(normalized, world(db).id);
+    console.log('Origin set: ' + normalized);
   } else if (command === 'worker' || command === 'serve') {
     const w = world(db);
     const host = String(flags.host || 'localhost');
@@ -200,11 +216,13 @@ async function main() {
       kind: String(flags.kind || 'any'), label: String(flags.label || flags.kind || 'checkpoint'),
       ttl: Number(flags.ttl || 900)
     });
+    if (flags.json) return console.log(JSON.stringify(result));
     console.log(`Send this ${result.kind} link to the device owner:\n${result.url}\nExpires: ${result.ttl} seconds\nAfter enrollment: pricklypair checkpoints\nThen: pricklypair approve CHECKPOINT_ID\n\nThis one-time enrollment link is sensitive until used. Public world coordinates are separate.`);
     if (process.stdout.isTTY) qr.generate(result.url, { small: true });
   } else if (command === 'checkpoints') {
     const w = world(db);
     const rows = db.prepare('SELECT * FROM checkpoints WHERE world_id=? ORDER BY created').all(w.id);
+    if (flags.json) return console.log(JSON.stringify(rows.map(({id,status,kind,label})=>({id,status,kind,label}))));
     if (!rows.length) console.log('No enrolled checkpoints. Run pricklypair invite.');
     for (const row of rows) console.log([row.id, row.status.padEnd(8), row.kind.padEnd(7),
       row.label, row.backed_up ? '[synced credential]' : ''].join('  '));
@@ -223,6 +241,7 @@ async function main() {
     if (!flags.effect) throw Error('Usage: pricklypair request --effect JSON [--audience NAME]');
     const effect = JSON.parse(String(flags.effect));
     const entry = createSession(db, effect, String(flags.audience || 'pricklypair-demo'), Number(flags.ttl || 300));
+    if (flags.json) return console.log(JSON.stringify(entry));
     console.log(`Send this authorization link to the checkpoint holders:\n${entry.url}\nEffect SHA-256: ${entry.effect_sha256}\nExpiry epoch: ${entry.expires}\nCheck state: pricklypair sessions`);
   } else if (command === 'agent') {
     ensureAgentTables(db);

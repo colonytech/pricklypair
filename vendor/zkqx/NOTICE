@@ -1,0 +1,13 @@
+zkqx and qbit · colony.technology
+https://git.colony.technology/zkqx
+https://git.colony.technology/qbit
+
+zkqx revision 70fbc2863f194605d1c4fa6791e6a8d09de50791
+qbit revision 329028ec896c70eb1674e97bb59c9975f12b9aaa
+
+phase.c, qbit.c and qbit.h are unmodified copies of native/phase.c and
+vendor/qbit/native/{qbit.c,qbit.h} from the zkqx revision above.
+wasm/zkqx-phase.wasm is the compiled form of those sources.
+src/zkqx.mjs adapts the bound mode of zkqx/receipt.py to Node.js
+and libsodium-wrappers-sumo. It limits the message to 32,768 bytes.
+See LICENSE for the Apache License, Version 2.0.

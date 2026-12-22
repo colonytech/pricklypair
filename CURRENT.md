@@ -1,11 +1,22 @@
-# pricklypair | canonical product cursor
+# pricklypair 0.3.0 · 22 December 2026
 
-- **date:** `2026-11-21`
-- **maintainer:** `colony` engineering
-- **product spelling:** `pricklypair`, lowercase throughout
-- **repository:** `https://git.colony.technology/pricklypair` (public release source commit `d2981e196073a43b4f823c5f30f8db0618c2a5fe`)
-- **canonical company website source:** `colonytech/colony-technology`, branch `main`, published through `ops/publish-colony-site.sh`; the product route is `site/public/pricklypair/` and `site-export/index.html` mirrors it.
-- **pricing model:** `$7` usd per month per operator, one complete product with zero feature tiers. payment link configured in the `colony.technology` account (`acct ..bikXo1`, product `prod_Vfju4dbEtekJu1`, price `price_1UeOQQAkhAbikXo1BsGantnn`) since `2026-11-22`. worker-side paid-license verification is queued on the release roadmap.
+Install pricklypair on your own machine. Approve an operation with a checkpoint and use [zkqx](https://git.colony.technology/zkqx) to confirm delivery of its receipt digest to a second device. The worker can restart between those two events. The original approval stands.
+
+[Self-host with Node 24 or Docker Compose](https://git.colony.technology/pricklypair/src/tag/v0.3.0/docs/self-host.md) · [Release](https://github.com/colonytech/pricklypair/releases/tag/v0.3.0)
+
+```sh
+npm install -g pricklypair@0.3.0
+pricklypair init
+pricklypair worker
+```
+
+In another terminal run `pricklypair invite`. For a phone or a second machine, configure your HTTPS origin before enrollment. The zkqx/1 bound receipt path is experimental. Use synthetic decisions.
+
+[Worker and receipt guide](docs/self-host.md) · [delivery state model](proofs/lean/delivery.lean) · [reference interoperability](test/zkqx-interop.mjs)
+
+---
+
+## Historical engineering notes · November 2026
 
 ## objective
 
@@ -27,16 +38,3 @@ build a self-hosted universal authorization system with a public state coordinat
 the public coordination object may be copied freely because it holds zero bearer privilege. one-time enrollment invitation links carry pre-activation scope until claimed and belong exclusively to the intended recipient. device signatures enforce authenticated recipient binding, origin and issuer validation, freshness, and atomic replay protection. signed live assertions, passphrases, and dice-roll sequences remain private authority material. exporting a reusable credential into an agent environment requires explicit operator approval and target-service rotation policy.
 
 the self-hosted worker stores zero fido signing private keys and encrypts its local json vault with aes-256-gcm under an operator recovery phrase. browser autofill, audited vault backup and recovery, external provider adapters, physical fido hardware acceptance, dealerless dkg/frost, bitcoin taproot signing, and quantum hardware authorization form the next delivery milestones.
-
-## canonicalization rules
-
-1. keep `https://git.colony.technology/pricklypair` as the authoritative public source tree and keep credentials, account keys, private operator state, and local worker databases out of version control.
-2. integrate product routes and install assets into the canonical `colony-site` tree while preserving the existing shell, routes, checkout, mathematics engine, and branding.
-3. build future site releases through `site/scripts/sync-pricklypair-assets.mjs` pinned to the public source release and archive `sha-256`.
-4. keep every authorization worker operator-controlled while `colony.technology` distributes the software and documentation.
-5. rebuild from source, verify local installation and end-to-end receipts, and execute physical hardware enrollment checkpoints.
-
-## next cursor
-
-- **hardware enrollment:** mac installed the canonical `0.2.0` release while preserving its self-hosted local world. the test origin `https://pricklypair-test.colony.technology` passes remote health, page, and browser-script checks over a mode-`0600` cloudflare tunnel forwarding to the loopback worker. three one-use eight-hour invites were generated locally for fido, iphone passkey, and dice checkpoints without entering public source or shared vaults.
-- **following milestones:** complete physical enrollment via `pricklypair checkpoints`, activate with `pricklypair approve ID`, run combined policy authorization, verify revocation and replay rejection, then ship an independently authenticated receiver session, the first external provider adapter, and browser extensions for chromium, firefox, and safari.

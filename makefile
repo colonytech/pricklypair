@@ -3,7 +3,7 @@ WASM_CC  ?= $(shell [ -x /opt/homebrew/opt/llvm/bin/clang ] && echo /opt/homebre
 CFLAGS   := -O3 -std=c11 -Wall -Wextra -Werror -ffp-contract=off
 WFLAGS   := --target=wasm32 -O3 -msimd128 -mbulk-memory -fno-builtin -nostdlib -ffp-contract=off -Wall -Wextra -Werror
 
-.PHONY: all native wasm test clean
+.PHONY: all native wasm test clean zkqx-interop
 
 all: native wasm
 
@@ -13,7 +13,13 @@ bin/pricklypair_core: src/pricklypair_core.c src/pricklypair_core.h
 	@mkdir -p bin
 	$(CC) $(CFLAGS) -DPRICKLYPAIR_NATIVE_MAIN src/pricklypair_core.c -o bin/pricklypair_core.tmp && mv -f bin/pricklypair_core.tmp bin/pricklypair_core
 
-wasm: wasm/pricklypair_core.wasm
+wasm: wasm/pricklypair_core.wasm wasm/zkqx-phase.wasm
+
+wasm/zkqx-phase.wasm: vendor/zkqx/qbit.c vendor/zkqx/qbit.h vendor/zkqx/phase.c scripts/build-zkqx.sh
+	WASM_CC="$(WASM_CC)" sh scripts/build-zkqx.sh
+
+zkqx-interop: wasm/zkqx-phase.wasm
+	node test/zkqx-interop.mjs "$(ZKQX_ROOT)"
 
 wasm/pricklypair_core.wasm: src/pricklypair_core.c src/pricklypair_core.h
 	@mkdir -p wasm

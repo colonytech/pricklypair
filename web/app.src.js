@@ -52,9 +52,11 @@ function action(text, work, isSecondary = false) {
   });
   return button;
 }
-function pair(name, value) {
+function pair(name, value, field) {
   const row = element('div', null, { class: 'metric' });
-  row.append(element('span', name), element('strong', value));
+  const output = element('strong', value);
+  if (field) output.dataset.testid = field;
+  row.append(element('span', name), output);
   workspace.append(row);
 }
 async function json(path, method = 'GET', body = null) {
@@ -201,7 +203,10 @@ async function sessionPage(sid) {
   if (data.status === 'authorized') {
     workspace.append(element('p', 'AUTHORIZED. The local worker accepted the required checkpoint proofs.', { class: 'completed' }));
     pair('Verified checkpoints', (data.receipt?.checkpoint_ids || []).length);
-    appendText('This is a local demonstration authorization receipt, not a production transaction signature.', 'fine');
+    pair('Receipt SHA-256', data.receipt_sha256, 'receipt-sha256');
+    pair('Latest zkqx delivery', data.delivery, 'delivery-status');
+    appendText('Match the receipt digest on the receiving device. Delivery records a separate exchange after approval.', 'fine');
+    workspace.append(action('Refresh delivery', () => sessionPage(sid), true));
     return;
   }
   if (data.status !== 'pending') {
