@@ -35,7 +35,7 @@ the distribution page is [colony.technology/pricklypair](https://colony.technolo
 
 ## repository layout
 
-- [`docs/PRIMITIVE.md`](docs/PRIMITIVE.md): mirrored semantic seam and cryptographic separation
+- [`docs/primitive.md`](docs/primitive.md): mirrored semantic seam and cryptographic separation
 - [`docs/PUBLIC-STATE.md`](docs/PUBLIC-STATE.md): copyable public world coordinates, fresh physical witnesses, and remote verifier sockets
 - [`docs/PHYSICAL-ROOT.md`](docs/PHYSICAL-ROOT.md): physical factor rules, mirror failure dual, and session threat model
 - [`docs/QUANTUM-AUTHORITY.md`](docs/QUANTUM-AUTHORITY.md): compiler mapping monotone permissions into no-cloning-compatible quantum sectors
