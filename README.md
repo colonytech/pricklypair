@@ -1,6 +1,6 @@
 # pricklypair
 
-Install pricklypair on your own machine. Approve an operation with a checkpoint and use [zkqx](https://git.colony.technology/zkqx) to confirm delivery of its receipt digest to a second device. The worker can restart between those two events. The original approval stands.
+pricklypair runs on your own machine. You approve an operation at a physical checkpoint. A second device can confirm delivery of the receipt digest through [zkqx](https://git.colony.technology/zkqx). The approval survives a worker restart between those steps.
 
 [Self-host with Node 24 or Docker Compose](https://git.colony.technology/pricklypair/src/tag/v0.3.0/docs/self-host.md) · [Release](https://git.colony.technology/pricklypair/releases/tag/v0.3.0)
 
@@ -10,7 +10,7 @@ pricklypair init
 pricklypair worker
 ```
 
-In another terminal run `pricklypair invite`. For a phone or a second machine, configure your HTTPS origin before enrollment. The zkqx/1 bound receipt path is experimental. Use synthetic decisions.
+In another terminal run `pricklypair invite`. For a phone or a second machine, configure your HTTPS origin before enrollment. Use synthetic decisions for the experimental `zkqx/1` bound receipt exchange in this release of pricklypair.
 
 - **source:** `https://git.colony.technology/pricklypair`
 - **naming invariant:** spell the product `pricklypair` in lowercase across all source, api surfaces, documentation, and published copy.
