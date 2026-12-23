@@ -10,7 +10,7 @@ pricklypair init
 pricklypair worker
 ```
 
-In another terminal run `pricklypair invite`. For a phone or a second machine, configure your HTTPS origin before enrollment. Use synthetic decisions for the experimental `zkqx/1` bound receipt exchange in this release of pricklypair.
+in another terminal run `pricklypair invite`. for a phone or a second machine, configure your HTTPS origin before enrollment. follow the [zkqx delivery setup](docs/self-host.md#confirm-delivery-with-zkqx) to confirm receipt of a decision digest.
 
 - **source:** `https://git.colony.technology/pricklypair`
 - **naming invariant:** spell the product `pricklypair` in lowercase across all source, api surfaces, documentation, and published copy.

@@ -55,7 +55,7 @@ Keep the returned `id` as SESSION_ID. Open the returned URL, check the operation
 
 ## Confirm delivery with zkqx
 
-Use a synthetic request for this experimental exchange. Verify both public setup records through an authenticated channel you already use. On the recipient machine run
+use synthetic decisions for this `zkqx/1` bound exchange pending independent review. verify both public setup records through an authenticated channel you already use. on the recipient machine run
 
 ```sh
 npm install -g pricklypair@0.3.0
