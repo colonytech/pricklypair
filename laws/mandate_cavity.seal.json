@@ -1,0 +1,6 @@
+{"glean": "0.8.0", "world": "pp_cavity", "closed": true, "bytes": "sizeof(uint64_t) * (3) + sizeof(uint32_t) * (4) + sizeof(uint32_t) * (4) + sizeof(uint32_t) * (4) + sizeof(uint32_t) * (2)",
+ "registers": [{"name": "gen", "type": "uint64_t", "from": 0, "numbers": 18446744073709551616, "laid": ["3"]}, {"name": "particle", "type": "uint32_t", "from": 0, "numbers": 4294967296, "laid": ["4"]}, {"name": "n2_overlay", "type": "uint32_t", "from": 0, "numbers": 4294967296, "laid": ["4"]}, {"name": "shell_cell", "type": "uint32_t", "from": 0, "numbers": 4294967296, "laid": ["4"]}, {"name": "mac", "type": "uint32_t", "from": 0, "numbers": 4294967296, "laid": ["2"]}],
+ "lent": [],
+ "fns": ["pp_m1", "pp_m2", "pp_mix", "pp_fold32"],
+ "laws": [{"name": "mandate_step", "given": "pp_cavity *w, int64_t d0, int64_t d1, int64_t d2, int64_t d3", "rungs": 0, "borrows": 0, "strung": 0, "asks": []}, {"name": "daat_mac_witness", "given": "pp_cavity *w, int64_t w0, int64_t w1, int64_t k0, int64_t k1", "rungs": 0, "borrows": 0, "strung": 0, "asks": []}],
+ "foreign": []}
