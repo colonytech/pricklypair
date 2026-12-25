@@ -1,8 +1,8 @@
 # pricklypair
 
-pricklypair runs on your own machine. You approve an operation at a physical checkpoint. A second device can confirm delivery of the receipt digest through [zkqx](https://git.colony.technology/zkqx). The approval survives a worker restart between those steps.
+pricklypair runs on your own machine. approve an operation at a physical checkpoint. a second device can confirm delivery of the receipt digest through [zkqx](https://git.colony.technology/zkqx). the approval survives a worker restart between those steps.
 
-[Self-host with Node 24 or Docker Compose](https://git.colony.technology/pricklypair/src/tag/v0.3.0/docs/self-host.md) · [Release](https://git.colony.technology/pricklypair/releases/tag/v0.3.0)
+[self-host with node 24 or docker compose](https://git.colony.technology/pricklypair/src/tag/v0.3.0/docs/self-host.md) · [release](https://git.colony.technology/pricklypair/releases/tag/v0.3.0)
 
 ```sh
 npm install -g pricklypair@0.3.0
@@ -83,7 +83,7 @@ an operator runs the self-hosted worker locally and issues a single temporary li
 
 ## reproducible verification commands
 
-Install dependencies with `npm ci`. The browser journeys use Playwright and Chromium. You can supply `PRICKLYPAIR_PLAYWRIGHT_MODULE` and `PRICKLYPAIR_BROWSER` for an existing installation.
+install dependencies with `npm ci`. the browser journeys use playwright and chromium. supply `PRICKLYPAIR_PLAYWRIGHT_MODULE` and `PRICKLYPAIR_BROWSER` for an existing installation.
 
 ```sh
 make test
